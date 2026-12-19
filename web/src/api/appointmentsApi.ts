@@ -1,107 +1,189 @@
-import dayjs from 'dayjs';
-import { APPOINTMENTS, SERVICES, STAFF } from './mockStore';
+import { listServices } from './catalogApi';
+import { buildQuery, requestJson } from './httpClient';
 import type {
+  Agenda,
   Appointment,
   AppointmentStatus,
   BookingRequest,
-  Service,
+  PageInfo,
+  RescheduleRequest,
   Slot,
   StaffOption,
+  WorkingHours,
 } from './types';
 
-// Prototype API backed by mockStore. Each function keeps the signature of the planned REST call,
-// so screens do not change when it is switched to fetch() against /api/v1.
-
-const SLOT_MINUTES = 30;
-const DAY_START_HOUR = 9;
-const SLOTS_PER_DAY = 14;
-const WEEKEND_DAYS = [0, 6];
-
-export async function listServices(): Promise<Service[]> {
-  return Promise.resolve(SERVICES);
+interface RawAppointment {
+  appointmentId: number;
+  organizationId: number;
+  service: { serviceId: number; name: string };
+  staff: { staffId: number; fullName: string };
+  customer: { userId: number; fullName: string };
+  start: string;
+  end: string;
+  status: AppointmentStatus;
+  estimatedWaitMinutes: number | null;
+  canCancel?: boolean;
+  hasFeedback?: boolean;
 }
 
-/** UC-18: staff ranked by estimated wait, ties broken by mean rating. */
-export async function listStaffOptions(date: string): Promise<StaffOption[]> {
-  const ranked = [...STAFF].sort(
-    (first, second) =>
-      first.estimatedWaitMinutes - second.estimatedWaitMinutes ||
-      (second.meanRating ?? 0) - (first.meanRating ?? 0),
-  );
-  const firstSlot = dayjs(date).hour(DAY_START_HOUR).minute(0);
-  return Promise.resolve(
-    ranked.map((staff, index) => ({
-      ...staff,
-      nextFreeTime: firstSlot.add(index * SLOT_MINUTES, 'minute').toISOString(),
-      isRecommended: index === 0,
-    })),
-  );
+interface RawAppointmentPage {
+  content: RawAppointment[];
+  page: PageInfo;
 }
 
-/** UC-3 step 4: free slots of one staff member on one day (SRS Eq. 1). */
-export async function listSlots(staffId: number, date: string): Promise<Slot[]> {
-  if (WEEKEND_DAYS.includes(dayjs(date).day())) {
-    return Promise.resolve([]);
-  }
-  const dayStart = dayjs(date).hour(DAY_START_HOUR).minute(0);
-  const slots = Array.from({ length: SLOTS_PER_DAY }, (_, index) => {
-    const start = dayStart.add(index * SLOT_MINUTES, 'minute');
-    return {
-      start: start.toISOString(),
-      end: start.add(SLOT_MINUTES, 'minute').toISOString(),
-      remainingCapacity: 1,
-    };
-  });
-  const lunchBreak = (slot: Slot): boolean => dayjs(slot.start).hour() === 12;
-  const takenByStaff = (index: number): boolean => (index + staffId) % 4 === 0;
-  return Promise.resolve(slots.filter((slot, index) => !lunchBreak(slot) && !takenByStaff(index)));
+interface RawAgenda {
+  date: string;
+  staffId: number;
+  workingHours: WorkingHours | null;
+  appointments: RawAppointment[];
 }
 
-export async function bookAppointment(request: BookingRequest): Promise<Appointment> {
-  const service = SERVICES.find((candidate) => candidate.serviceId === request.serviceId);
-  const staff = STAFF.find((candidate) => candidate.staffId === request.staffId);
-  const created: Appointment = {
-    appointmentId: Math.max(...APPOINTMENTS.map((existing) => existing.appointmentId)) + 1,
-    serviceName: service?.name ?? 'Service',
-    staffName: staff?.fullName ?? 'Staff',
-    customerName: 'Alex Morgan',
-    start: request.start,
-    end: dayjs(request.start)
-      .add(service?.durationMinutes ?? SLOT_MINUTES, 'minute')
-      .toISOString(),
-    status: 'BOOKED',
-    estimatedWaitMinutes: staff?.estimatedWaitMinutes ?? 0,
-    hasFeedback: false,
+interface RawStaffOption {
+  staffId: number;
+  fullName: string;
+  title: string | null;
+  rank: number;
+  isRecommended: boolean;
+  recommendationReason: string | null;
+  nextFreeSlot: string | null;
+  estimatedWaitMinutes: number;
+  bookedSlots: number;
+  totalSlots: number;
+  meanRating: number | null;
+}
+
+function toAppointment(raw: RawAppointment): Appointment {
+  return {
+    appointmentId: raw.appointmentId,
+    organizationId: raw.organizationId,
+    serviceId: raw.service.serviceId,
+    serviceName: raw.service.name,
+    staffId: raw.staff.staffId,
+    staffName: raw.staff.fullName,
+    customerName: raw.customer.fullName,
+    start: raw.start,
+    end: raw.end,
+    status: raw.status,
+    estimatedWaitMinutes: raw.estimatedWaitMinutes ?? 0,
+    canCancel: raw.canCancel ?? raw.status === 'BOOKED',
+    hasFeedback: raw.hasFeedback ?? false,
   };
-  APPOINTMENTS.push(created);
-  return Promise.resolve(created);
 }
 
-export async function listMyAppointments(customerName: string): Promise<Appointment[]> {
-  return Promise.resolve(
-    APPOINTMENTS.filter((appointment) => appointment.customerName === customerName).sort(
-      (first, second) => first.start.localeCompare(second.start),
-    ),
+function toStaffOption(raw: RawStaffOption): StaffOption {
+  return {
+    staffId: raw.staffId,
+    fullName: raw.fullName,
+    title: raw.title ?? '',
+    nextFreeTime: raw.nextFreeSlot ?? '',
+    estimatedWaitMinutes: raw.estimatedWaitMinutes,
+    bookedSlots: raw.bookedSlots,
+    totalSlots: raw.totalSlots,
+    meanRating: raw.meanRating,
+    isRecommended: raw.isRecommended,
+    recommendationReason: raw.recommendationReason,
+  };
+}
+
+function createIdempotencyKey(): string {
+  return crypto.randomUUID();
+}
+
+export { listServices };
+
+/** UC-18: staff who provide the service, ranked by estimated wait (SRS Eq. 4). */
+export async function listStaffOptions(serviceId: number, date: string): Promise<StaffOption[]> {
+  const query = buildQuery({ date });
+  const options = await requestJson<RawStaffOption[]>(
+    `/services/${String(serviceId)}/staff-recommendations${query}`,
   );
+  return options.map(toStaffOption);
 }
 
-export async function listAgenda(date: string): Promise<Appointment[]> {
-  const day = dayjs(date);
-  return Promise.resolve(
-    APPOINTMENTS.filter((appointment) => dayjs(appointment.start).isSame(day, 'day')).sort(
-      (first, second) => first.start.localeCompare(second.start),
-    ),
+/** UC-3 / UC-4: free slots of one staff member for one service and day (SRS Eq. 1). */
+export async function listSlots(staffId: number, serviceId: number, date: string): Promise<Slot[]> {
+  const query = buildQuery({ serviceId, date });
+  return requestJson<Slot[]>(`/staff/${String(staffId)}/slots${query}`);
+}
+
+/** UC-3: book an appointment under a staff row lock with an Idempotency-Key. */
+export async function bookAppointment(request: BookingRequest): Promise<Appointment> {
+  const created = await requestJson<RawAppointment>('/appointments', {
+    method: 'POST',
+    body: request,
+    headers: { 'Idempotency-Key': createIdempotencyKey() },
+  });
+  return toAppointment(created);
+}
+
+/** UC-4: move an appointment to another slot atomically. */
+export async function rescheduleAppointment(
+  appointmentId: number,
+  request: RescheduleRequest,
+): Promise<Appointment> {
+  const moved = await requestJson<RawAppointment>(
+    `/appointments/${String(appointmentId)}/reschedule`,
+    { method: 'POST', body: request },
   );
+  return toAppointment(moved);
 }
 
+/** UC-5 / UC-14: cancel an appointment. */
+export async function cancelAppointment(
+  appointmentId: number,
+  reason?: string,
+): Promise<Appointment> {
+  const body = reason !== undefined && reason.trim() !== '' ? { reason: reason.trim() } : {};
+  const cancelled = await requestJson<RawAppointment>(
+    `/appointments/${String(appointmentId)}/cancel`,
+    { method: 'POST', body },
+  );
+  return toAppointment(cancelled);
+}
+
+/** UC-6: the signed-in customer's appointments for one scope. */
+export async function listMyAppointments(
+  scope: 'UPCOMING' | 'PAST' = 'UPCOMING',
+): Promise<Appointment[]> {
+  const query = buildQuery({ scope, page: 0, size: 50 });
+  const page = await requestJson<RawAppointmentPage>(`/me/appointments${query}`);
+  return page.content.map(toAppointment);
+}
+
+/** UC-8: a staff member's appointments and working hours for one day. */
+export async function getStaffAgenda(staffId: number, date: string): Promise<Agenda> {
+  const query = buildQuery({ date });
+  const agenda = await requestJson<RawAgenda>(`/staff/${String(staffId)}/agenda${query}`);
+  return {
+    date: agenda.date,
+    staffId: agenda.staffId,
+    workingHours: agenda.workingHours,
+    appointments: agenda.appointments.map(toAppointment),
+  };
+}
+
+/** UC-8: record check-in, service start, completion or no-show (staff). */
 export async function updateStatus(
   appointmentId: number,
-  status: AppointmentStatus,
+  status: Exclude<AppointmentStatus, 'BOOKED' | 'CANCELLED'>,
 ): Promise<Appointment> {
-  const target = APPOINTMENTS.find((appointment) => appointment.appointmentId === appointmentId);
-  if (target === undefined) {
-    return Promise.reject(new Error(`Appointment ${String(appointmentId)} was not found`));
-  }
-  target.status = status;
-  return Promise.resolve(target);
+  const updated = await requestJson<RawAppointment>(
+    `/appointments/${String(appointmentId)}/status`,
+    { method: 'POST', body: { status } },
+  );
+  return toAppointment(updated);
+}
+
+/** UC-14: organization team schedule for a day or week (owner). */
+export async function listOrganizationAppointments(
+  organizationId: number,
+  from: string,
+  to: string,
+  staffId?: number,
+): Promise<Appointment[]> {
+  const query = buildQuery({ from, to, staffId });
+  const appointments = await requestJson<RawAppointment[]>(
+    `/organizations/${String(organizationId)}/appointments${query}`,
+  );
+  return appointments.map(toAppointment);
 }

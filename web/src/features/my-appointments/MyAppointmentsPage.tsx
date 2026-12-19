@@ -1,45 +1,168 @@
 import { Stack, Tabs, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import dayjs from 'dayjs';
-import { useNavigate } from 'react-router';
-import { listMyAppointments, updateStatus } from '../../api/appointmentsApi';
-import type { Appointment } from '../../api/types';
+import { useState } from 'react';
+import {
+  cancelAppointment,
+  listMyAppointments,
+  rescheduleAppointment,
+} from '../../api/appointmentsApi';
+import type { Appointment, RescheduleRequest } from '../../api/types';
 import { Page } from '../../components/layout/Page';
-import { useSession } from '../../components/session/SessionContext';
 import { AppointmentCard } from './AppointmentCard';
+import { CancelDialog } from './CancelDialog';
 import { FeedbackForm } from './FeedbackForm';
+import { ReschedulePanel } from './ReschedulePanel';
 import { useRateAppointment } from './useRateAppointment';
 
-function AppointmentList({
-  appointments,
-  emptyText,
-  onCancel,
-  onRate,
+function useCancelMutation(onDone: () => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ appointmentId, reason }: { appointmentId: number; reason: string }) =>
+      cancelAppointment(appointmentId, reason),
+    onSuccess: async () => {
+      onDone();
+      notifications.show({
+        title: 'Appointment cancelled',
+        message: 'The time is free for others again.',
+      });
+      await queryClient.invalidateQueries({ queryKey: ['appointments'] });
+    },
+    onError: (error) => {
+      notifications.show({ color: 'red', title: 'Could not cancel', message: error.message });
+    },
+  });
+}
+
+function useRescheduleMutation(onDone: () => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      appointmentId,
+      request,
+    }: {
+      appointmentId: number;
+      request: RescheduleRequest;
+    }) => rescheduleAppointment(appointmentId, request),
+    onSuccess: async () => {
+      onDone();
+      notifications.show({
+        title: 'Appointment moved',
+        message: 'Your updated confirmation e-mail is on its way.',
+      });
+      await queryClient.invalidateQueries({ queryKey: ['appointments'] });
+    },
+    onError: (error) => {
+      notifications.show({ color: 'red', title: 'Could not reschedule', message: error.message });
+    },
+  });
+}
+
+function UpcomingItem({
+  appointment,
+  isRescheduling,
+  isSavingReschedule,
+  onRequestCancel,
+  onToggleReschedule,
+  onConfirmReschedule,
 }: Readonly<{
-  appointments: Appointment[];
-  emptyText: string;
-  onCancel?: (appointment: Appointment) => void;
-  onRate?: (appointment: Appointment) => void;
+  appointment: Appointment;
+  isRescheduling: boolean;
+  isSavingReschedule: boolean;
+  onRequestCancel: () => void;
+  onToggleReschedule: () => void;
+  onConfirmReschedule: (request: RescheduleRequest) => void;
 }>): React.JSX.Element {
-  const navigate = useNavigate();
-  if (appointments.length === 0) {
-    return <Text c="dimmed">{emptyText}</Text>;
-  }
   return (
-    <Stack gap="sm">
-      {appointments.map((appointment) => (
-        <AppointmentCard
-          key={appointment.appointmentId}
+    <AppointmentCard
+      appointment={appointment}
+      isRescheduling={isRescheduling}
+      onCancel={onRequestCancel}
+      onReschedule={onToggleReschedule}
+      rescheduleContent={
+        <ReschedulePanel
           appointment={appointment}
-          onReschedule={() => {
-            void navigate('/book');
-          }}
-          onCancel={() => onCancel?.(appointment)}
-          onRate={() => onRate?.(appointment)}
+          isSaving={isSavingReschedule}
+          onClose={onToggleReschedule}
+          onConfirm={onConfirmReschedule}
         />
-      ))}
-    </Stack>
+      }
+    />
+  );
+}
+
+function useUpcomingState() {
+  const [cancelTarget, setCancelTarget] = useState<Appointment | null>(null);
+  const [rescheduleId, setRescheduleId] = useState<number | null>(null);
+  const cancelMutation = useCancelMutation(() => {
+    setCancelTarget(null);
+  });
+  const rescheduleMutation = useRescheduleMutation(() => {
+    setRescheduleId(null);
+  });
+  const toggleReschedule = (id: number): void => {
+    setRescheduleId((current) => (current === id ? null : id));
+  };
+  return {
+    cancelTarget,
+    setCancelTarget,
+    rescheduleId,
+    toggleReschedule,
+    cancelMutation,
+    rescheduleMutation,
+  };
+}
+
+function UpcomingAppointments({
+  appointments,
+}: Readonly<{ appointments: Appointment[] }>): React.JSX.Element {
+  const state = useUpcomingState();
+
+  if (appointments.length === 0) {
+    return <Text c="dimmed">No upcoming appointments.</Text>;
+  }
+
+  return (
+    <>
+      <Stack gap="sm">
+        {appointments.map((appointment) => (
+          <UpcomingItem
+            key={appointment.appointmentId}
+            appointment={appointment}
+            isRescheduling={state.rescheduleId === appointment.appointmentId}
+            isSavingReschedule={state.rescheduleMutation.isPending}
+            onRequestCancel={() => {
+              state.setCancelTarget(appointment);
+            }}
+            onToggleReschedule={() => {
+              state.toggleReschedule(appointment.appointmentId);
+            }}
+            onConfirmReschedule={(request) => {
+              state.rescheduleMutation.mutate({
+                appointmentId: appointment.appointmentId,
+                request,
+              });
+            }}
+          />
+        ))}
+      </Stack>
+      <CancelDialog
+        key={state.cancelTarget?.appointmentId ?? 'closed'}
+        appointment={state.cancelTarget}
+        isSaving={state.cancelMutation.isPending}
+        onClose={() => {
+          state.setCancelTarget(null);
+        }}
+        onConfirm={(reason) => {
+          if (state.cancelTarget !== null) {
+            state.cancelMutation.mutate({
+              appointmentId: state.cancelTarget.appointmentId,
+              reason,
+            });
+          }
+        }}
+      />
+    </>
   );
 }
 
@@ -48,13 +171,22 @@ function PastAppointments({
   appointments,
 }: Readonly<{ appointments: Appointment[] }>): React.JSX.Element {
   const rate = useRateAppointment();
+  if (appointments.length === 0) {
+    return <Text c="dimmed">No past appointments yet.</Text>;
+  }
   return (
     <>
-      <AppointmentList
-        appointments={appointments}
-        emptyText="No past appointments yet."
-        onRate={rate.open}
-      />
+      <Stack gap="sm">
+        {appointments.map((appointment) => (
+          <AppointmentCard
+            key={appointment.appointmentId}
+            appointment={appointment}
+            onRate={() => {
+              rate.open(appointment);
+            }}
+          />
+        ))}
+      </Stack>
       <FeedbackForm
         key={rate.target?.appointmentId ?? 'closed'}
         appointment={rate.target}
@@ -67,29 +199,16 @@ function PastAppointments({
 }
 
 export function MyAppointmentsPage(): React.JSX.Element {
-  const { account } = useSession();
-  const queryClient = useQueryClient();
-  const customerName = account?.fullName ?? '';
-  const appointments = useQuery({
-    queryKey: ['appointments', customerName],
-    queryFn: () => listMyAppointments(customerName),
+  const upcomingQuery = useQuery({
+    queryKey: ['appointments', 'UPCOMING'],
+    queryFn: () => listMyAppointments('UPCOMING'),
   });
-  const cancel = useMutation({
-    mutationFn: (appointment: Appointment) => updateStatus(appointment.appointmentId, 'CANCELLED'),
-    onSuccess: async () => {
-      notifications.show({
-        title: 'Appointment cancelled',
-        message: 'The time is free for others again.',
-      });
-      await queryClient.invalidateQueries({ queryKey: ['appointments'] });
-    },
+  const pastQuery = useQuery({
+    queryKey: ['appointments', 'PAST'],
+    queryFn: () => listMyAppointments('PAST'),
   });
-  const now = dayjs();
-  const all = appointments.data ?? [];
-  const upcoming = all.filter(
-    (appointment) => appointment.status === 'BOOKED' && dayjs(appointment.end).isAfter(now),
-  );
-  const past = all.filter((appointment) => !upcoming.includes(appointment));
+  const upcoming = upcomingQuery.data ?? [];
+  const past = pastQuery.data ?? [];
 
   return (
     <Page title="My appointments">
@@ -99,13 +218,7 @@ export function MyAppointmentsPage(): React.JSX.Element {
           <Tabs.Tab value="past">Past ({past.length})</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="upcoming">
-          <AppointmentList
-            appointments={upcoming}
-            emptyText="No upcoming appointments."
-            onCancel={(appointment) => {
-              cancel.mutate(appointment);
-            }}
-          />
+          <UpcomingAppointments appointments={upcoming} />
         </Tabs.Panel>
         <Tabs.Panel value="past">
           <PastAppointments appointments={past} />

@@ -1,6 +1,6 @@
 # ADR-0017: Learned duration starts at the expected duration when there is no history
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-22
 - **Feature:** [docs/features/estimation.md](../features/estimation.md)
 

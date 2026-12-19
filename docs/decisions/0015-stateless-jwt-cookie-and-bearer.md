@@ -1,6 +1,6 @@
 # ADR-0015: Stateless JWT in an HttpOnly cookie (web) or a bearer header (Android)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-22
 - **Feature:** auth
 

@@ -2,8 +2,13 @@
 .radioCard {
   border-color: var(--mantine-color-default-border);
   transition:
-    border-color 120ms ease,
-    background-color 120ms ease;
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.radioCard:hover {
+  border-color: var(--mantine-color-accent-4);
 }
 
 .radioCard[data-checked] {
@@ -16,6 +21,11 @@
   outline-offset: 2px;
 }
 
+/* Tabular numerals for clean time and number alignment without switching to monospace. */
+.tabularInput {
+  font-variant-numeric: tabular-nums;
+}
+
 /* Chips fill their grid cell so day and time pickers line up (UI_GUIDELINES section 5). */
 .chipRoot {
   width: 100%;
@@ -24,4 +34,5 @@
 .chipLabel {
   width: 100%;
   justify-content: center;
+  font-variant-numeric: tabular-nums;
 }

@@ -12,11 +12,11 @@
 
 ## Status
 
-In progress
+Testing
 
 ## Open questions
 
-- [x] Locking strategy for concurrent bookings: SELECT ... FOR UPDATE on the staff row, see ADR-0018 (Proposed).
+- [x] Locking strategy for concurrent bookings: SELECT ... FOR UPDATE on the staff row, see ADR-0018 (Accepted).
 - [ ] The contract's optional cancel `reason` has no column in the schema, so B9 does not store it. Add a column (new migration) or drop it from the contract? (Selman)
 - [ ] Only the customer may reschedule; the owner may cancel but not reschedule, and the system admin may do neither. Is that right? (Selman)
 - [ ] The rate limiter puts every path under `/api/v1/appointments` in the `booking` group, but the contract lists `changeAppointmentStatus` and `getAppointment` as `default`. Match by method and path in `RoutePolicyResolver`? Rate limiting is off locally, so nothing breaks today. (Selman)
@@ -28,6 +28,12 @@ In progress
 - [ ] `estimatedWaitMinutes` is rounded down to whole minutes. Is that what the web app expects? (Selman)
 
 ## Log
+
+### 2026-12-19 · selman · web
+
+- **Done:** Replaced mock API calls with `/api/v1` `fetch` client (`httpClient.ts` with HttpOnly cookies, CSRF `X-XSRF-TOKEN`, `Idempotency-Key`, and RFC 7807 `ApiError`), added cancel confirmation modal and inline rescheduling panel in `MyAppointmentsPage`, added responsive Android-style bottom navigation bar on mobile (`MobileBottomBar`, `ProfilePage`), and built the missing web screens (`RegisterPage`, `StaffSchedulePage`, `TeamSchedulePage`, `OwnerSettingsPage`, `AdminOrganizationsPage`). Accepted ADR-0015 through ADR-0020.
+- **State / next:** Verified with `npm run format:check`, `npm run lint` (0 errors), `npm run typecheck`, `npm test` (27 tests pass) and `npm run build`; live Docker smoke test against `make up` next.
+- **Refs:** ADR-0013, ADR-0015, ADR-0018, ADR-0020, UC-1–UC-16
 
 ### 2026-12-19 · zanyar · backend
 

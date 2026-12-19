@@ -18,7 +18,7 @@ export function Page({
   return (
     <Container size={1200} px={0}>
       <Stack gap="lg">
-        <Group justify="space-between" align="flex-start">
+        <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
           <Stack gap={4}>
             <Title order={1}>{title}</Title>
             {subtitle !== undefined && <Text c="dimmed">{subtitle}</Text>}

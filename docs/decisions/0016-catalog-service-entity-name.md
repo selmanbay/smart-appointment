@@ -1,6 +1,6 @@
 # ADR-0016: Keep the catalog `Service` entity name; qualify Spring's `@Service` annotation instead
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-22
 - **Feature:** [docs/features/catalog.md](../features/catalog.md)
 

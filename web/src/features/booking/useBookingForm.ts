@@ -12,72 +12,115 @@ import {
   listSlots,
   listStaffOptions,
 } from '../../api/appointmentsApi';
+import { DEFAULT_ORGANIZATION_ID } from '../../api/httpClient';
 import type { Appointment, BookingRequest, Service, Slot, StaffOption } from '../../api/types';
-import { firstWorkingDay } from '../../api/workingDays';
+
+export type BookingStepId = 'service' | 'date' | 'schedule' | 'summary';
 
 export interface BookingForm {
+  activeStep: BookingStepId;
+  setActiveStep: (step: BookingStepId) => void;
   serviceId: number | null;
-  setServiceId: (serviceId: number) => void;
-  day: string;
+  chooseService: (serviceId: number) => void;
+  day: string | null;
   chooseDay: (day: string) => void;
   chosenStaffId: number | null;
   chooseStaff: (staffId: number) => void;
+  clearStaff: () => void;
   slotStart: string | null;
-  setSlotStart: (start: string) => void;
+  chooseSlot: (start: string) => void;
+  clearSlot: () => void;
   services: UseQueryResult<Service[]>;
   staffOptions: UseQueryResult<StaffOption[]>;
   slots: UseQueryResult<Slot[]>;
   booking: UseMutationResult<Appointment, Error, BookingRequest>;
 }
 
-/** State and data for the booking screen (UC-3). */
-export function useBookingForm(): BookingForm {
+function useBookingMutation(
+  onConflict: () => void,
+): UseMutationResult<Appointment, Error, BookingRequest> {
   const queryClient = useQueryClient();
-  const [serviceId, setServiceId] = useState<number | null>(1);
-  const [day, setDay] = useState(firstWorkingDay);
-  const [staffId, setStaffId] = useState<number | null>(null);
-  const [slotStart, setSlotStart] = useState<string | null>(null);
+  return useMutation({
+    mutationFn: bookAppointment,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['appointments'] });
+      await queryClient.invalidateQueries({ queryKey: ['slots'] });
+    },
+    onError: async () => {
+      onConflict();
+      await queryClient.invalidateQueries({ queryKey: ['slots'] });
+      await queryClient.invalidateQueries({ queryKey: ['staff-options'] });
+    },
+  });
+}
 
-  const services = useQuery({ queryKey: ['services'], queryFn: listServices });
+function useBookingQueries(serviceId: number | null, day: string | null, staffId: number | null) {
+  const services = useQuery({
+    queryKey: ['services', DEFAULT_ORGANIZATION_ID],
+    queryFn: () => listServices(DEFAULT_ORGANIZATION_ID),
+  });
   const staffOptions = useQuery({
     queryKey: ['staff-options', serviceId, day],
-    queryFn: () => listStaffOptions(day),
-    enabled: serviceId !== null,
+    queryFn: () => listStaffOptions(serviceId ?? 0, day ?? ''),
+    enabled: serviceId !== null && day !== null,
   });
-  const recommendedStaffId =
-    staffOptions.data?.find((staff) => staff.isRecommended)?.staffId ?? null;
-  const chosenStaffId = staffId ?? recommendedStaffId;
   const slots = useQuery({
-    queryKey: ['slots', chosenStaffId, day],
-    queryFn: () => listSlots(chosenStaffId ?? 0, day),
-    enabled: chosenStaffId !== null,
+    queryKey: ['slots', staffId, serviceId, day],
+    queryFn: () => listSlots(staffId ?? 0, serviceId ?? 0, day ?? ''),
+    enabled: staffId !== null && serviceId !== null && day !== null,
   });
-  const booking = useMutation({
-    mutationFn: bookAppointment,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['appointments'] }),
-  });
+  return { services, staffOptions, slots };
+}
 
-  const chooseDay = (nextDay: string): void => {
-    setDay(nextDay);
-    setSlotStart(null);
-  };
-  const chooseStaff = (nextStaffId: number): void => {
-    setStaffId(nextStaffId);
-    setSlotStart(null);
-  };
+function useBookingSelection() {
+  const [activeStep, setActiveStep] = useState<BookingStepId>('service');
+  const [serviceId, setServiceId] = useState<number | null>(null);
+  const [day, setDay] = useState<string | null>(null);
+  const [chosenStaffId, setChosenStaffId] = useState<number | null>(null);
+  const [slotStart, setSlotStart] = useState<string | null>(null);
 
   return {
+    activeStep,
+    setActiveStep,
     serviceId,
-    setServiceId,
     day,
-    chooseDay,
     chosenStaffId,
-    chooseStaff,
     slotStart,
-    setSlotStart,
-    services,
-    staffOptions,
-    slots,
-    booking,
+    chooseService: (nextServiceId: number) => {
+      setServiceId(nextServiceId);
+      setChosenStaffId(null);
+      setSlotStart(null);
+      setActiveStep('date');
+    },
+    chooseDay: (nextDay: string) => {
+      setDay(nextDay);
+      setChosenStaffId(null);
+      setSlotStart(null);
+      setActiveStep('schedule');
+    },
+    chooseStaff: (nextStaffId: number) => {
+      setChosenStaffId(nextStaffId);
+      setSlotStart(null);
+    },
+    clearStaff: () => {
+      setChosenStaffId(null);
+      setSlotStart(null);
+    },
+    chooseSlot: (nextStart: string) => {
+      setSlotStart(nextStart);
+      setActiveStep('summary');
+    },
+    clearSlot: () => {
+      setSlotStart(null);
+      setActiveStep('schedule');
+    },
   };
+}
+
+/** Progressive booking sequence: Service -> Date -> Staff & Time (side-by-side) -> Confirm. */
+export function useBookingForm(): BookingForm {
+  const selection = useBookingSelection();
+  const queries = useBookingQueries(selection.serviceId, selection.day, selection.chosenStaffId);
+  const booking = useBookingMutation(selection.clearSlot);
+  return { ...selection, ...queries, booking };
 }

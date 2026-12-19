@@ -27,16 +27,16 @@ via `docker compose up`), see ADR-0005.
 
 | Feature | SRS | Status | Note |
 |---|---|---|---|
-| [Platform and infrastructure](features/platform.md) | — | In progress | Repo rules, CI pipeline, lint, backend skeleton done |
-| [Authentication and roles](features/auth.md) | F1 | In progress | Sign-in, sign-out, `/me`, register and device token done; owner / staff accounts by invitation (ADR-0020); web still on demo session |
-| [Organization management](features/organization.md) | F2 (+ UC-13 branding) | In progress | getOrganization, admin list / create / update done (ADR-0020); no web screens yet |
-| [Services and staff](features/catalog.md) | F3 | In progress | Service and staff reads and owner management done; no web screens yet |
-| [Working hours, capacity and rules](features/schedule.md) | F4 | In progress | Rule and working-hours reads and writes done; schedule change requests (UC-10) done via booking (ADR-0020) |
-| [Booking: slots, booking, cancel, reschedule, status](features/booking.md) | F5, F6, F8 | In progress | Free slots (B6), booking with capacity lock (B8), reschedule / cancel (B9), status changes (B10), agenda and my appointments (B11) done; web prototype on mock data |
-| [Waiting time and staff recommendation](features/estimation.md) | F9 | In progress | Eq. 1–4 calculations (B5) and staff recommendation (B7) done |
+| [Platform and infrastructure](features/platform.md) | — | In progress | Repo rules, CI pipeline, lint, backend skeleton, responsive web shell with mobile bottom navigation done |
+| [Authentication and roles](features/auth.md) | F1 | Testing | Sign-in, sign-out, `/me`, register and device token done; web wired to real JWT cookie auth, registration and profile screens |
+| [Organization management](features/organization.md) | F2 (+ UC-13 branding) | Testing | getOrganization, admin list / create / update done (ADR-0020); admin web screen wired to API |
+| [Services and staff](features/catalog.md) | F3 | Testing | Service and staff reads and owner management done; owner settings web tabs wired to API |
+| [Working hours, capacity and rules](features/schedule.md) | F4 | Testing | Rule and working-hours reads and writes done; staff hours editor and owner approval queue wired to API |
+| [Booking: slots, booking, cancel, reschedule, status](features/booking.md) | F5, F6, F8 | Testing | Backend B6–B11 done; web booking, cancel confirmation, inline reschedule, staff agenda and team schedule wired to API |
+| [Waiting time and staff recommendation](features/estimation.md) | F9 | Testing | Eq. 1–4 calculations (B5) and staff recommendation (B7) done; web booking and reschedule wired to recommendations API |
 | [Notifications and reminders](features/notification.md) | F7 | In progress | E-mail confirmation, reschedule and cancellation notices done (B12); reminders and push after the MVP |
-| [Workload and analytics](features/analytics.md) | F10 | Testing | `getAnalytics` done; owner analytics screen on mock data |
-| [Feedback](features/feedback.md) | F11 | Testing | Submit and list endpoints done; rating form on mock data |
+| [Workload and analytics](features/analytics.md) | F10 | Testing | `getAnalytics` done; owner analytics screen wired to API |
+| [Feedback](features/feedback.md) | F11 | Testing | Submit and list endpoints done; rating form and owner feedback list wired to API |
 
 ## Next
 
