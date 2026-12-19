@@ -7,13 +7,14 @@ Compares a day of booked appointments with the same demand arriving without appo
 - Without appointments: the customers who would have come arrive at random over the opening
   hours (a Poisson process for the day) and are served first come, first served.
 
-Service times have a 20-minute mean and a gamma distribution whose coefficient of variation
-(standard deviation / mean) is a parameter: 1 is exponential. The SRS does not state the value it
-used; 0.4 reproduces its Figure 9 most closely. The simulator itself is first checked against the
-M/M/1 formula with exponential times. Waiting time is service start minus arrival; overtime is how
-long the last service runs past closing time.
+Service times have a 20-minute mean. By default they are exponential, the usual queueing
+assumption (M/M/1); the spread is not measured yet, so the run also repeats the comparison for
+less variable times (a gamma distribution with a lower coefficient of variation, standard
+deviation / mean) to show how much the result depends on it. The simulator is first checked
+against the M/M/1 formula. Waiting time is service start minus arrival; overtime is how long the
+last service runs past closing time.
 
-    python simulation.py --days 500 --seed 1 --service-cv 0.4
+    python simulation.py --days 500 --seed 1
 """
 
 import argparse
@@ -27,8 +28,8 @@ SLOTS_PER_DAY = 21
 SLOT_MINUTES = 20.0
 MEAN_SERVICE_MINUTES = 20.0
 NO_SHOW_RATE = 0.23
-DEFAULT_SERVICE_CV = 0.4
 EXPONENTIAL_CV = 1.0
+SENSITIVITY_CVS = (EXPONENTIAL_CV, 0.75, 0.5, 0.25)
 OPENING_MINUTES = SLOTS_PER_DAY * SLOT_MINUTES
 SRS_DAYS = 500
 
@@ -92,7 +93,7 @@ def walk_in_day(rng: random.Random, service_cv: float) -> DayResult:
     return serve_day(arrivals, rng, service_cv)
 
 
-def simulate(day, days: int, seed: int, service_cv: float = DEFAULT_SERVICE_CV) -> Summary:
+def simulate(day, days: int, seed: int, service_cv: float = EXPONENTIAL_CV) -> Summary:
     rng = random.Random(seed)
     results = [day(rng, service_cv) for _ in range(days)]
     return Summary(
@@ -130,7 +131,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--days", type=int, default=SRS_DAYS)
     parser.add_argument("--seed", type=int, default=1)
-    parser.add_argument("--service-cv", type=float, default=DEFAULT_SERVICE_CV)
     arguments = parser.parse_args()
 
     arrival_rate, service_rate = 1 / 25, 1 / MEAN_SERVICE_MINUTES
@@ -140,12 +140,14 @@ def main() -> None:
         f"M/M/1 check (rho = 0.8): formula W_q = {formula:.1f} min, "
         f"simulated {simulated:.1f} min, difference {abs(simulated - formula) / formula:.1%}"
     )
-    for name, day in (("Without appointments", walk_in_day), ("With appointments", appointment_day)):
-        summary = simulate(day, arguments.days, arguments.seed, arguments.service_cv)
+    print(f"{arguments.days} days per run; minutes as wait / overtime")
+    print("service CV | without appointments | with appointments")
+    for service_cv in SENSITIVITY_CVS:
+        walk_in = simulate(walk_in_day, arguments.days, arguments.seed, service_cv)
+        booked = simulate(appointment_day, arguments.days, arguments.seed, service_cv)
         print(
-            f"{name:21}: mean wait {summary.mean_wait:5.1f} min, "
-            f"mean overtime {summary.mean_overtime:5.1f} min "
-            f"({arguments.days} days, service CV {arguments.service_cv:g})"
+            f"{service_cv:10g} | {walk_in.mean_wait:8.1f} / {walk_in.mean_overtime:8.1f} | "
+            f"{booked.mean_wait:6.1f} / {booked.mean_overtime:6.1f}"
         )
 
 

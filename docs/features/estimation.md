@@ -24,6 +24,12 @@ In progress
 
 ### 2026-12-19 · zanyar · backend
 
+- **Done:** The SimPy simulation no longer defaults to a service-time variation chosen to match SRS Figure 9. It uses exponential times (the M/M/1 assumption) and prints the comparison for variations 1, 0.75, 0.5 and 0.25; appointments reduce waiting and overtime in every case (pytest checks this).
+- **Why:** The team decided the simulation does not have to reproduce the SRS figures; tuning to them was circular.
+- **Refs:** SRS 2.6, `scripts/queueing/README.md`
+
+### 2026-12-19 · zanyar · backend
+
 - **Done:** Estimate accuracy for milestone 6: analytics replays Eq. 4 over each past day as it was known at opening time and reports the mean estimated wait and its mean absolute error against the measured wait, in total and per staff member (owner screen: "Estimated wait", "Estimate error"). `scripts/queueing/` adds Eq. 5 (Erlang C, reproduces the SRS 22.4 ms and 26.7 ms) and the SimPy simulation of SRS Figure 9 with its M/M/1 check (1.7 % off), both under pytest.
 - **Why:** SRS 2.6 promises to compare model results with measured data; the simulation code was not in the repository.
 - **State / next:** The replay uses each service's current learned duration (earlier values are not stored, ADR-0019). The SRS does not state the simulation's service-time distribution; a coefficient of variation of 0.4 reproduces Figure 9 (exponential times give 21.8 min instead of 6.5). pytest is not in CI yet.

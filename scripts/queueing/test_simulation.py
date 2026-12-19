@@ -43,18 +43,17 @@ def test_a_day_without_customers_has_no_waits_or_overtime():
     assert day.waits == [] and day.overtime == 0
 
 
-def test_appointments_reduce_waiting_and_overtime():
-    with_appointments = simulate(appointment_day, days=200, seed=1)
-    without_appointments = simulate(walk_in_day, days=200, seed=1)
-    assert with_appointments.mean_wait < without_appointments.mean_wait / 2
-    assert with_appointments.mean_overtime < without_appointments.mean_overtime / 2
+@pytest.mark.parametrize("service_cv", simulation.SENSITIVITY_CVS)
+def test_appointments_reduce_waiting_and_overtime_whatever_the_variation(service_cv):
+    with_appointments = simulate(appointment_day, days=200, seed=1, service_cv=service_cv)
+    without_appointments = simulate(walk_in_day, days=200, seed=1, service_cv=service_cv)
+    assert with_appointments.mean_wait < without_appointments.mean_wait
+    assert with_appointments.mean_overtime < without_appointments.mean_overtime
 
 
-def test_the_default_variation_reproduces_srs_figure_9():
-    # SRS 2.6: waiting 25.3 -> 6.5 min, overtime 34.3 -> 7.5 min over 500 days.
-    without_appointments = simulate(walk_in_day, days=simulation.SRS_DAYS, seed=1)
-    with_appointments = simulate(appointment_day, days=simulation.SRS_DAYS, seed=1)
-    assert without_appointments.mean_wait == pytest.approx(25.3, rel=0.15)
-    assert with_appointments.mean_wait == pytest.approx(6.5, rel=0.25)
-    assert without_appointments.mean_overtime == pytest.approx(34.3, rel=0.15)
-    assert with_appointments.mean_overtime == pytest.approx(7.5, rel=0.25)
+def test_less_variable_service_times_mean_shorter_waits():
+    waits = [
+        simulate(appointment_day, days=200, seed=1, service_cv=service_cv).mean_wait
+        for service_cv in simulation.SENSITIVITY_CVS
+    ]
+    assert waits == sorted(waits, reverse=True)
