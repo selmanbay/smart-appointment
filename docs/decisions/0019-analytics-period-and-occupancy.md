@@ -1,6 +1,6 @@
 # ADR-0019: Analytics counts appointments by scheduled start; occupancy uses capacity-weighted working time
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-19
 - **Feature:** [docs/features/analytics.md](../features/analytics.md)
 

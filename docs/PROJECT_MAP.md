@@ -51,15 +51,15 @@ smart-appointment/
 │           ├── common/...                                 tests for common code
 │           └── <feature>/                                 mirrors main packages
 │
-├── web/                             React + Vite + TypeScript + Mantine               [prototype, mock data]
+├── web/                             React + Vite + TypeScript + Mantine               [built]
 │   ├── eslint.config.js             lint rules, feature boundaries, Mantine-only (ADR-0007, ADR-0013)
 │   ├── Dockerfile, nginx.conf       static build served by unprivileged nginx
 │   ├── .prettierrc.json             formatting
 │   ├── e2e/                         Playwright flows                                  [empty]
 │   └── src/
 │       ├── app/                     App root, routes, theme.ts (all visual values)
-│       ├── api/                     API client and types; mockStore.ts until the backend endpoints exist
-│       ├── components/              layout/ (AppFrame, Page, Section, Panel, Columns), StatusBadge, session/
+│       ├── api/                     API client (fetch + CSRF + RFC 7807) and domain types
+│       ├── components/              layout/ (AppFrame, MobileBottomBar, Page, Section, Panel, Columns), StatusBadge, session/
 │       └── features/<screen-group>/ screens + colocated *.test.tsx (section 3)
 │
 ├── android/                         Kotlin + Jetpack Compose, after the MVP            [folders only]

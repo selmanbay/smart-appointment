@@ -1,6 +1,6 @@
 # ADR-0018: Bookings lock the staff row; the Idempotency-Key is stored in its own table
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-26
 - **Feature:** [docs/features/booking.md](../features/booking.md)
 

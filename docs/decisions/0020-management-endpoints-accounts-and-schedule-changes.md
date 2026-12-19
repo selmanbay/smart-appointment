@@ -1,6 +1,6 @@
 # ADR-0020: Invited accounts get a mailed temporary password; schedule changes are orchestrated in booking
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-19
 - **Feature:** [auth](../features/auth.md), [organization](../features/organization.md),
   [catalog](../features/catalog.md), [schedule](../features/schedule.md),
