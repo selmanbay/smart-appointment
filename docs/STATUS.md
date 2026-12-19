@@ -14,8 +14,9 @@ Eq. 2, learned duration Eq. 3, estimated wait Eq. 4) is done, plain Java with no
 Free slots (B6), staff recommendation (B7), booking under a capacity lock (B8), reschedule /
 cancel (B9), status changes with learned duration (B10), the agenda / my appointments reads (B11)
 and e-mail notices after commit (B12) are done: every backend MVP task of the handoff is
-implemented. `make backend-verify` passes (273 tests: 251 unit, slice, repository and architecture
-plus 22 integration) and the app starts against
+implemented. Feedback (F11: rate, list) and analytics (F10: workload figures) endpoints followed.
+`make backend-verify` passes (317 tests: 288 unit, slice, repository and architecture plus 29
+integration) and the app starts against
 PostgreSQL with `ddl-auto: validate`. Goal: an MVP that runs locally (backend + React + PostgreSQL
 via `docker compose up`), see ADR-0005.
 
@@ -31,8 +32,8 @@ via `docker compose up`), see ADR-0005.
 | [Booking: slots, booking, cancel, reschedule, status](features/booking.md) | F5, F6, F8 | In progress | Free slots (B6), booking with capacity lock (B8), reschedule / cancel (B9), status changes (B10), agenda and my appointments (B11) done; web prototype on mock data |
 | [Waiting time and staff recommendation](features/estimation.md) | F9 | In progress | Eq. 1–4 calculations (B5) and staff recommendation (B7) done |
 | [Notifications and reminders](features/notification.md) | F7 | In progress | E-mail confirmation, reschedule and cancellation notices done (B12); reminders and push after the MVP |
-| [Workload and analytics](features/analytics.md) | F10 | Not started | |
-| [Feedback](features/feedback.md) | F11 | In progress | Entity and repository only |
+| [Workload and analytics](features/analytics.md) | F10 | Testing | `getAnalytics` done; owner analytics screen on mock data |
+| [Feedback](features/feedback.md) | F11 | Testing | Submit and list endpoints done; rating form on mock data |
 
 ## Next
 
@@ -43,7 +44,7 @@ MVP scope: ADR-0012 (UC-3 book, UC-4 reschedule / UC-5 cancel, UC-8 service stat
 | Yusuf | Backend MVP tasks in order. B1 (entities, repositories), B2 (demo data), B3 (JWT sign-in), B4 (catalog reads), B5 (estimation), B6 (free slots), B7 (recommendation), B8 (booking), B9 (reschedule / cancel), B10 (status), B11 (agenda, my appointments) and B12 (e-mail) are done; next: try the stack with `make up` and support the web switch from mock data | [`handoff/2026-11-22-backend-mvp.md`](handoff/2026-11-22-backend-mvp.md) |
 | Selman | Web: generate API types from the contract, switch screens to the API as endpoints land, cancel confirmation and reschedule flow | `web/` |
 | Selman | SDD: diagram sources and work history drafted in `docs/sdd/`; fill in hours and export the diagrams | `docs/sdd/` |
-| Team | Work split in CONTRIBUTING section 1 and CODEOWNERS; Barış Alkan opens `develop/baris`; Zanyar Erkozan opened `develop/zanyar` and ran the full stack locally (2026-12-19) | |
+| Team | Work split in CONTRIBUTING section 1 and CODEOWNERS; Barış Alkan opens `develop/baris`; Zanyar Erkozan: feedback (F11) and analytics (F10) on `develop/zanyar`, Android next | |
 
 ## Blockers
 

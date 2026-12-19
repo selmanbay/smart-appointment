@@ -12,13 +12,25 @@
 
 ## Status
 
-In progress
+Testing
 
 ## Open questions
 
 - None
 
 ## Log
+
+### 2026-12-19 · zanyar · web
+
+- **Done:** Customers rate a completed appointment from My appointments (1–5 stars, optional comment, once); the owner sees the latest ratings on the analytics screen.
+- **State / next:** Still on the prototype API (`web/src/api/feedbackApi.ts`, mock data) with the contract's signatures; switch to `/api/v1` together with the other screens. Vitest covers the form and the card.
+- **Refs:** UC-7, UC-15
+
+### 2026-12-19 · zanyar · backend
+
+- **Done:** `submitFeedback` and `listFeedback` from the contract. Only the customer who booked a completed appointment can rate it, once (409 `NOT_COMPLETED` / `ALREADY_GIVEN`, also under a concurrent second rating); only the organization's owner lists ratings, newest first, optionally per staff member.
+- **State / next:** Verified with unit, slice and `FeedbackIT` tests (`./mvnw verify` green) and by hand against `docker compose up`. Appointments are read by entity name, so `feedback` still does not depend on `booking`.
+- **Refs:** UC-7, UC-15, SRS 2.5
 
 ### 2026-11-26 · yusuf · backend
 
