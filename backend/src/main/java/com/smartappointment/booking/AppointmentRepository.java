@@ -25,6 +25,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
       @Param("from") Instant from,
       @Param("until") Instant until);
 
+  /** UC-9, UC-10: a staff member's appointments in the given statuses that have not ended. */
+  List<Appointment> findByStaffIdAndStatusInAndEndTimeAfterOrderByStartTime(
+      Long staffId, Collection<AppointmentStatus> statuses, Instant now);
+
   /** SELECT ... FOR UPDATE: a cancel and a reschedule of the same appointment run one at a time. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select a from Appointment a where a.appointmentId = :appointmentId")

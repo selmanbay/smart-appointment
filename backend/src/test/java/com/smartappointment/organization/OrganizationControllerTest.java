@@ -31,6 +31,7 @@ class OrganizationControllerTest {
 
   @Autowired private MockMvc mockMvc;
   @MockitoBean private OrganizationService organizationService;
+  @MockitoBean private OrganizationDirectoryService organizationDirectoryService;
 
   @Test
   void getOrganizationNeedsNoSignIn() throws Exception {

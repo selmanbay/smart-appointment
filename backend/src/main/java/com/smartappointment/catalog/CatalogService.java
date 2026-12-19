@@ -82,7 +82,7 @@ public class CatalogService {
     return learnedDuration;
   }
 
-  private static ServiceResponse toResponse(Service service) {
+  static ServiceResponse toResponse(Service service) {
     return new ServiceResponse(
         service.getServiceId(),
         service.getOrganizationId(),

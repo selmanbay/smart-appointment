@@ -22,7 +22,7 @@ public class OrganizationService {
         organizationRepository
             .findById(organizationId)
             .orElseThrow(() -> new ResourceNotFoundException("Organization", organizationId));
-    return toResponse(organization);
+    return toResponse(organization, null);
   }
 
   /** The organization's time zone, in which slots are generated (AGENT_RULES section 8). */
@@ -39,7 +39,8 @@ public class OrganizationService {
     return organizationRepository.existsById(organizationId);
   }
 
-  private OrganizationResponse toResponse(Organization organization) {
+  /** The public profile leaves {@code ownerName} null; admin and owner views fill it in. */
+  static OrganizationResponse toResponse(Organization organization, String ownerName) {
     return new OrganizationResponse(
         organization.getOrganizationId(),
         organization.getName(),
@@ -47,7 +48,7 @@ public class OrganizationService {
         organization.getTimezone(),
         organization.getLogo(),
         organization.getTerminology(),
-        null,
+        ownerName,
         organization.isActive());
   }
 }

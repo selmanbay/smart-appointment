@@ -22,6 +22,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
   }
 
+  @ExceptionHandler(BadRequestException.class)
+  ProblemDetail handleBadRequest(BadRequestException exception) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+  }
+
   @ExceptionHandler(ForbiddenException.class)
   ProblemDetail handleForbidden(ForbiddenException exception) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
@@ -37,6 +42,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     if (exception.getCode() != null) {
       problem.setProperty(CODE_PROPERTY, exception.getCode());
     }
+    exception.getProperties().forEach(problem::setProperty);
     return problem;
   }
 

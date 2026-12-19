@@ -52,7 +52,7 @@ public class SecurityConfig {
     http.csrf(csrf ->
             csrf.spa()
                 .ignoringRequestMatchers(AccessCookieAuthenticationFilter::hasAuthorizationHeader)
-                .ignoringRequestMatchers("/api/v1/auth/login"))
+                .ignoringRequestMatchers("/api/v1/auth/login", "/api/v1/auth/register"))
         .addFilterAfter(
             new AccessCookieAuthenticationFilter(jwtProperties.cookieName(), jwtDecoder),
             CsrfFilter.class)

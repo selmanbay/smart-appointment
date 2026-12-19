@@ -1,6 +1,5 @@
 package com.smartappointment.auth;
 
-import com.smartappointment.auth.dto.AccountResponse;
 import com.smartappointment.auth.dto.AuthResponse;
 import com.smartappointment.auth.dto.LoginRequest;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -22,19 +21,14 @@ public class AuthService {
   private static final String INVALID_CREDENTIALS = "Invalid e-mail or password.";
 
   private final AppUserRepository appUserRepository;
-  private final AccountService accountService;
   private final PasswordEncoder passwordEncoder;
-  private final AccessTokenService accessTokenService;
+  private final SignIns signIns;
 
-  public AuthService(
-      AppUserRepository appUserRepository,
-      AccountService accountService,
-      PasswordEncoder passwordEncoder,
-      AccessTokenService accessTokenService) {
+  AuthService(
+      AppUserRepository appUserRepository, PasswordEncoder passwordEncoder, SignIns signIns) {
     this.appUserRepository = appUserRepository;
-    this.accountService = accountService;
     this.passwordEncoder = passwordEncoder;
-    this.accessTokenService = accessTokenService;
+    this.signIns = signIns;
   }
 
   @Transactional(readOnly = true)
@@ -45,9 +39,6 @@ public class AuthService {
     if (user == null || !isPasswordCorrect) {
       throw new BadCredentialsException(INVALID_CREDENTIALS);
     }
-    AccountResponse account = accountService.toAccount(user);
-    AccessToken token = accessTokenService.issue(account);
-    return new AuthResponse(
-        token.value(), AuthResponse.BEARER, token.lifetime().toSeconds(), account);
+    return signIns.signedIn(user);
   }
 }

@@ -29,9 +29,9 @@ class AuthServiceTest {
       PasswordEncoderFactories.createDelegatingPasswordEncoder();
   private final AccountService accountService =
       new AccountService(appUserRepository, staffLookupService);
+  private final SignIns signIns = new SignIns(accountService, TestTokens.issuer(Clock.systemUTC()));
   private final AuthService authService =
-      new AuthService(
-          appUserRepository, accountService, passwordEncoder, TestTokens.issuer(Clock.systemUTC()));
+      new AuthService(appUserRepository, passwordEncoder, signIns);
 
   @Test
   void signsInWithTheRightPasswordAndAddsTheStaffId() {
@@ -61,9 +61,7 @@ class AuthServiceTest {
   @Test
   void rejectsAnUnknownEmailAfterCheckingAPasswordAnyway() {
     PasswordEncoder spyEncoder = mock(PasswordEncoder.class);
-    AuthService service =
-        new AuthService(
-            appUserRepository, accountService, spyEncoder, TestTokens.issuer(Clock.systemUTC()));
+    AuthService service = new AuthService(appUserRepository, spyEncoder, signIns);
     when(appUserRepository.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.login(new LoginRequest("nobody@example.com", PASSWORD)))
