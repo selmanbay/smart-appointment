@@ -16,8 +16,10 @@ cancel (B9), status changes with learned duration (B10), the agenda / my appoint
 and e-mail notices after commit (B12) are done: every backend MVP task of the handoff is
 implemented. Feedback (F11: rate, list) and analytics (F10: workload figures) endpoints followed. k6 load
 tests pass SRS P1 and P2 with 500 users after a pool-deadlock fix in the e-mail listener.
-`make backend-verify` passes (317 tests: 288 unit, slice, repository and architecture plus 29
-integration) and the app starts against
+Every operation in the contract now has a backend implementation: register, device token,
+organization admin, service / staff / rule / working-hours management, schedule change requests
+and the team schedule (ADR-0020). `make backend-verify` passes (340 tests: 307 unit, slice,
+repository and architecture plus 33 integration) and the app starts against
 PostgreSQL with `ddl-auto: validate`. Goal: an MVP that runs locally (backend + React + PostgreSQL
 via `docker compose up`), see ADR-0005.
 
@@ -26,10 +28,10 @@ via `docker compose up`), see ADR-0005.
 | Feature | SRS | Status | Note |
 |---|---|---|---|
 | [Platform and infrastructure](features/platform.md) | — | In progress | Repo rules, CI pipeline, lint, backend skeleton done |
-| [Authentication and roles](features/auth.md) | F1 | In progress | Sign-in, sign-out and `/me` done (cookie + bearer, CSRF); web still on demo session |
-| [Organization management](features/organization.md) | F2 (+ UC-13 branding) | In progress | getOrganization done (B4) |
-| [Services and staff](features/catalog.md) | F3 | In progress | listServices done (B4); appointment rule read lives in schedule |
-| [Working hours, capacity and rules](features/schedule.md) | F4 | In progress | getAppointmentRule, getWorkingHours done (B4) |
+| [Authentication and roles](features/auth.md) | F1 | In progress | Sign-in, sign-out, `/me`, register and device token done; owner / staff accounts by invitation (ADR-0020); web still on demo session |
+| [Organization management](features/organization.md) | F2 (+ UC-13 branding) | In progress | getOrganization, admin list / create / update done (ADR-0020); no web screens yet |
+| [Services and staff](features/catalog.md) | F3 | In progress | Service and staff reads and owner management done; no web screens yet |
+| [Working hours, capacity and rules](features/schedule.md) | F4 | In progress | Rule and working-hours reads and writes done; schedule change requests (UC-10) done via booking (ADR-0020) |
 | [Booking: slots, booking, cancel, reschedule, status](features/booking.md) | F5, F6, F8 | In progress | Free slots (B6), booking with capacity lock (B8), reschedule / cancel (B9), status changes (B10), agenda and my appointments (B11) done; web prototype on mock data |
 | [Waiting time and staff recommendation](features/estimation.md) | F9 | In progress | Eq. 1–4 calculations (B5) and staff recommendation (B7) done |
 | [Notifications and reminders](features/notification.md) | F7 | In progress | E-mail confirmation, reschedule and cancellation notices done (B12); reminders and push after the MVP |

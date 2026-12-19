@@ -121,7 +121,7 @@ One feature = one backend package, one or more web folders, one log file (ADR-00
 | Organization | F2, UC-13, UC-16 | `organization/` | `features/admin-organizations/` | — | [organization](features/organization.md) |
 | Catalog | F3, UC-11 | `catalog/` | `features/owner-settings/` | — | [catalog](features/catalog.md) |
 | Schedule | F4, UC-9, UC-10, UC-12 | `schedule/` | `features/owner-settings/`, `features/staff-agenda/` | — | [schedule](features/schedule.md) |
-| Booking | F5, F6, F8, UC-3–6, UC-8 | `booking/` | `features/booking/`, `features/my-appointments/`, `features/staff-agenda/`, `features/team-schedule/` | book, my appointments | [booking](features/booking.md) |
+| Booking | F5, F6, F8, UC-3–6, UC-8, UC-14; working-hours changes and UC-10 approval (ADR-0020) | `booking/` | `features/booking/`, `features/my-appointments/`, `features/staff-agenda/`, `features/team-schedule/` | book, my appointments | [booking](features/booking.md) |
 | Estimation | F9, UC-18, UC-19 | `estimation/` (plain Java) | `features/booking/` | book | [estimation](features/estimation.md) |
 | Notification | F7, UC-17, UC-20 | `notification/` | — | push | [notification](features/notification.md) |
 | Analytics | F10, UC-15 | `analytics/` | `features/team-schedule/`, `features/analytics/` | — | [analytics](features/analytics.md) |

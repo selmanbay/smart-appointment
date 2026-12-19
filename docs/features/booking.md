@@ -29,6 +29,12 @@ In progress
 
 ## Log
 
+### 2026-12-19 · zanyar · backend
+
+- **Done:** `PUT /staff/{id}/working-hours` returns 409 with the conflicting appointments when bookings fall outside the new hours; `POST /staff/{id}/schedule-change-requests`, `GET /organizations/{id}/schedule-change-requests` and the owner's decision, where approval cancels those bookings and mails the customers; `GET /organizations/{id}/appointments` (team schedule, up to 8 days).
+- **State / next:** Verified by `ScheduleConflictsTest` and `ScheduleChangeIT` (refused hours, request, 403 for staff, approval cancels, second decision 409). `make backend-verify`: 340 tests pass.
+- **Refs:** ADR-0020, ADR-0018, UC-9, UC-10, UC-14
+
 ### 2026-11-26 · yusuf · backend
 
 - **Done:** Book, reschedule and cancel now go through `BookingRecorder`, which writes the change and publishes an `AppointmentEvent` for the notice e-mail (B12); the event lives in booking, so notification depends on booking and not the reverse. `AppointmentNoticeService` gives the notification feature the appointment's customer, service, staff member and local start.

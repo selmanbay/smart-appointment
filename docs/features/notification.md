@@ -23,6 +23,12 @@ In progress
 
 ### 2026-12-19 · zanyar · backend
 
+- **Done:** The invitation e-mail with the temporary password is sent after commit, asynchronously; it is not stored in `notification` (ADR-0020). Approved schedule changes reuse the cancellation notice.
+- **State / next:** Seen in Mailpit against `make up`.
+- **Refs:** ADR-0020
+
+### 2026-12-19 · zanyar · backend
+
 - **Done:** Appointment e-mails are now sent asynchronously (`@Async` on the after-commit listener, `common.config.AsyncConfig`, Spring Boot's virtual-thread executor) and outside any transaction.
 - **Why:** In the 500-user load test (SRS P1, P2) every booking, reschedule and cancellation held its request's connection while the listener's `REQUIRES_NEW` borrowed a second one for the whole SMTP send. With enough writes at once the 10-connection pool deadlocked: requests waited for the 30 s pool time-out and 27–30 % failed. Hikari's leak detection traced every held connection to those three write paths.
 - **State / next:** After the change the same test has 0 % errors. `NotificationIT` now waits up to 10 s for the record (P3 allows 30 s). `./mvnw verify` green (317 tests). The notice is lost if the backend stops between commit and send; a retry job is still an open point for reminders (F8).
