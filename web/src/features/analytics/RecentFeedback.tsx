@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { listFeedback } from '../../api/feedbackApi';
 import { DEFAULT_ORGANIZATION_ID } from '../../api/httpClient';
 import { formatDay } from '../../components/format';
+import { Panel } from '../../components/layout/Panel';
 
 const SHOWN = 5;
 
@@ -16,27 +17,38 @@ export function RecentFeedback({
   });
   const latest = (feedback.data ?? []).slice(0, SHOWN);
   if (latest.length === 0) {
-    return <Text c="dimmed">No ratings yet. Customers can rate completed appointments.</Text>;
+    return (
+      <Panel>
+        <Text c="dimmed">No ratings yet. Customers can rate completed appointments.</Text>
+      </Panel>
+    );
   }
   return (
-    <Stack gap="sm">
-      {latest.map((rating, index) => (
-        <Stack key={rating.feedbackId} gap="sm">
-          {index > 0 && <Divider />}
-          <Stack gap="xs">
-            <Group justify="space-between" wrap="wrap">
-              <Text fw={600}>
-                {rating.serviceName} with {rating.staffName}
+    <Panel>
+      <Stack gap="md">
+        {latest.map((rating, index) => (
+          <Stack key={rating.feedbackId} gap="md">
+            {index > 0 && <Divider />}
+            <Stack gap="xs">
+              <Group justify="space-between" wrap="wrap">
+                <Text fw={600} size="sm">
+                  {rating.serviceName} with {rating.staffName}
+                </Text>
+                <Rating
+                  value={rating.rating}
+                  readOnly
+                  size="sm"
+                  aria-label={`${String(rating.rating)} of 5`}
+                />
+              </Group>
+              {rating.comment !== null && <Text size="sm">{rating.comment}</Text>}
+              <Text size="xs" c="dimmed">
+                {formatDay(rating.createdAt)}
               </Text>
-              <Rating value={rating.rating} readOnly aria-label={`${String(rating.rating)} of 5`} />
-            </Group>
-            {rating.comment !== null && <Text size="sm">{rating.comment}</Text>}
-            <Text size="xs" c="dimmed">
-              {formatDay(rating.createdAt)}
-            </Text>
+            </Stack>
           </Stack>
-        </Stack>
-      ))}
-    </Stack>
+        ))}
+      </Stack>
+    </Panel>
   );
 }

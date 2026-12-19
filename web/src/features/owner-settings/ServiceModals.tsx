@@ -116,7 +116,8 @@ function ServiceFormFields({
   onClose: () => void;
 }>): React.JSX.Element {
   const onText = (field: 'name' | 'description') => (event: ChangeEvent<HTMLInputElement>) => {
-    onChange({ [field]: event.currentTarget.value });
+    const value = event.currentTarget.value;
+    onChange({ [field]: value });
   };
   const onNumber = (field: 'duration' | 'buffer') => (value: number | string) => {
     onChange({ [field]: value });

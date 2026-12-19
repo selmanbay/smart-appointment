@@ -1,9 +1,12 @@
-import { Button, Group, Modal, Stack, TextInput } from '@mantine/core';
+import { Button, ColorInput, Group, Modal, Stack, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ChangeEvent, type SyntheticEvent } from 'react';
-import { createOrganization } from '../../api/organizationsApi';
+import { createOrganization, updateOrganization } from '../../api/organizationsApi';
 import type { CreateOrganizationRequest } from '../../api/types';
+
+const BRAND_SWATCHES = ['#1f6b52', '#1d4e89', '#3b5266', '#8b2c40', '#9a5b13', '#5c3b73'];
+const DEFAULT_BRAND_COLOR = '#1f6b52';
 
 interface OrganizationDraft {
   name: string;
@@ -11,6 +14,7 @@ interface OrganizationDraft {
   timezone: string;
   ownerName: string;
   ownerEmail: string;
+  brandColor: string;
 }
 
 const INITIAL_DRAFT: OrganizationDraft = {
@@ -19,7 +23,13 @@ const INITIAL_DRAFT: OrganizationDraft = {
   timezone: 'Europe/Istanbul',
   ownerName: '',
   ownerEmail: '',
+  brandColor: DEFAULT_BRAND_COLOR,
 };
+
+interface CreatePayload {
+  request: CreateOrganizationRequest;
+  brandColor: string;
+}
 
 export function CreateOrganizationModal({
   isOpen,
@@ -27,7 +37,12 @@ export function CreateOrganizationModal({
 }: Readonly<{ isOpen: boolean; onClose: () => void }>): React.JSX.Element {
   const queryClient = useQueryClient();
   const createMutation = useMutation({
-    mutationFn: (request: CreateOrganizationRequest) => createOrganization(request),
+    mutationFn: async ({ request, brandColor }: CreatePayload) => {
+      const created = await createOrganization(request);
+      return updateOrganization(created.organizationId, {
+        terminology: { ...created.terminology, brandColor },
+      });
+    },
     onSuccess: async (created) => {
       notifications.show({
         title: 'Organization created',
@@ -46,8 +61,8 @@ export function CreateOrganizationModal({
       <CreateOrganizationForm
         isPending={createMutation.isPending}
         onClose={onClose}
-        onSubmit={(request) => {
-          createMutation.mutate(request);
+        onSubmit={(payload) => {
+          createMutation.mutate(payload);
         }}
       />
     </Modal>
@@ -61,20 +76,24 @@ function CreateOrganizationForm({
 }: Readonly<{
   isPending: boolean;
   onClose: () => void;
-  onSubmit: (request: CreateOrganizationRequest) => void;
+  onSubmit: (payload: CreatePayload) => void;
 }>): React.JSX.Element {
   const [draft, setDraft] = useState<OrganizationDraft>(INITIAL_DRAFT);
   const setField = (field: keyof OrganizationDraft) => (event: ChangeEvent<HTMLInputElement>) => {
-    setDraft((current) => ({ ...current, [field]: event.currentTarget.value }));
+    const value = event.currentTarget.value;
+    setDraft((current) => ({ ...current, [field]: value }));
   };
 
   const handleSubmit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
     onSubmit({
-      name: draft.name.trim(),
-      address: draft.address.trim() === '' ? undefined : draft.address.trim(),
-      timezone: draft.timezone.trim(),
-      owner: { fullName: draft.ownerName.trim(), email: draft.ownerEmail.trim() },
+      request: {
+        name: draft.name.trim(),
+        address: draft.address.trim() === '' ? undefined : draft.address.trim(),
+        timezone: draft.timezone.trim(),
+        owner: { fullName: draft.ownerName.trim(), email: draft.ownerEmail.trim() },
+      },
+      brandColor: draft.brandColor,
     });
   };
 
@@ -84,6 +103,9 @@ function CreateOrganizationForm({
         draft={draft}
         isPending={isPending}
         onField={setField}
+        onColorChange={(brandColor) => {
+          setDraft((current) => ({ ...current, brandColor }));
+        }}
         onClose={onClose}
       />
     </form>
@@ -94,11 +116,13 @@ function OrganizationFormFields({
   draft,
   isPending,
   onField,
+  onColorChange,
   onClose,
 }: Readonly<{
   draft: OrganizationDraft;
   isPending: boolean;
   onField: (field: keyof OrganizationDraft) => (event: ChangeEvent<HTMLInputElement>) => void;
+  onColorChange: (color: string) => void;
   onClose: () => void;
 }>): React.JSX.Element {
   return (
@@ -106,6 +130,12 @@ function OrganizationFormFields({
       <TextInput label="Organization name" required value={draft.name} onChange={onField('name')} />
       <TextInput label="Address (optional)" value={draft.address} onChange={onField('address')} />
       <TextInput label="Time zone" required value={draft.timezone} onChange={onField('timezone')} />
+      <ColorInput
+        label="Accent colour"
+        swatches={BRAND_SWATCHES}
+        value={draft.brandColor}
+        onChange={onColorChange}
+      />
       <TextInput
         label="Owner full name"
         required

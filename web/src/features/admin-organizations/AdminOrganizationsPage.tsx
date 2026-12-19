@@ -1,4 +1,13 @@
-import { Badge, Button, Group, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
+import {
+  Badge,
+  Button,
+  ColorSwatch,
+  Group,
+  SegmentedControl,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -7,6 +16,8 @@ import type { Organization } from '../../api/types';
 import { Page } from '../../components/layout/Page';
 import { Panel } from '../../components/layout/Panel';
 import { CreateOrganizationModal } from './CreateOrganizationModal';
+
+const DEFAULT_BRAND_COLOR = '#1f6b52';
 
 const STATUS_FILTER = [
   { label: 'All', value: 'all' },
@@ -129,34 +140,38 @@ function OrganizationList({
   }
   return (
     <Stack gap="sm">
-      {organizations.map((org) => (
-        <Panel key={org.organizationId}>
-          <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
-            <Stack gap={4}>
-              <Group gap="xs">
-                <Text fw={600}>{org.name}</Text>
-                <Badge color={org.isActive ? 'accent' : 'gray'}>
-                  {org.isActive ? 'ACTIVE' : 'INACTIVE'}
-                </Badge>
-              </Group>
-              <Text size="sm" c="dimmed">
-                Owner: {org.ownerName ?? 'Unassigned'} · {org.timezone}
-                {org.address !== null && org.address !== '' ? ` · ${org.address}` : ''}
-              </Text>
-            </Stack>
-            <Button
-              variant="default"
-              size="xs"
-              loading={isUpdating}
-              onClick={() => {
-                onToggle(org);
-              }}
-            >
-              {org.isActive ? 'Deactivate' : 'Activate'}
-            </Button>
-          </Group>
-        </Panel>
-      ))}
+      {organizations.map((org) => {
+        const brandColor = org.terminology.brandColor ?? DEFAULT_BRAND_COLOR;
+        return (
+          <Panel key={org.organizationId}>
+            <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
+              <Stack gap={4}>
+                <Group gap="xs">
+                  <ColorSwatch color={brandColor} size={14} withShadow={false} />
+                  <Text fw={600}>{org.name}</Text>
+                  <Badge color={org.isActive ? 'accent' : 'gray'}>
+                    {org.isActive ? 'ACTIVE' : 'INACTIVE'}
+                  </Badge>
+                </Group>
+                <Text size="sm" c="dimmed">
+                  Owner: {org.ownerName ?? 'Unassigned'} · {org.timezone}
+                  {org.address !== null && org.address !== '' ? ` · ${org.address}` : ''}
+                </Text>
+              </Stack>
+              <Button
+                variant="default"
+                size="xs"
+                loading={isUpdating}
+                onClick={() => {
+                  onToggle(org);
+                }}
+              >
+                {org.isActive ? 'Deactivate' : 'Activate'}
+              </Button>
+            </Group>
+          </Panel>
+        );
+      })}
     </Stack>
   );
 }

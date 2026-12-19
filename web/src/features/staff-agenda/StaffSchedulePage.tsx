@@ -1,19 +1,26 @@
-import { Alert, Button, Group, Select, Stack, Switch, Text, TextInput } from '@mantine/core';
+import {
+  Alert,
+  Button,
+  Divider,
+  Group,
+  SimpleGrid,
+  Stack,
+  Switch,
+  Text,
+  TextInput,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ChangeEvent } from 'react';
 import { ApiError } from '../../api/httpClient';
-import {
-  createScheduleChangeRequest,
-  getWorkingHours,
-  setWorkingHours,
-} from '../../api/scheduleApi';
+import { getWorkingHours, setWorkingHours } from '../../api/scheduleApi';
 import type { Appointment, WorkingHours } from '../../api/types';
 import { formatDay, formatTimeRange } from '../../components/format';
 import { Page } from '../../components/layout/Page';
 import { Panel } from '../../components/layout/Panel';
 import { Section } from '../../components/layout/Section';
 import { useSession } from '../../components/session/SessionContext';
+import { ScheduleChangeRequestCard } from './ScheduleChangeRequestCard';
 
 const DAYS = [
   { value: 1, label: 'Monday' },
@@ -24,8 +31,6 @@ const DAYS = [
   { value: 6, label: 'Saturday' },
   { value: 7, label: 'Sunday' },
 ];
-
-const DAY_OPTIONS = DAYS.map((entry) => ({ value: String(entry.value), label: entry.label }));
 
 interface DayDraft {
   dayOfWeek: number;
@@ -92,7 +97,7 @@ export function StaffSchedulePage(): React.JSX.Element {
           initialHours={hoursQuery.data}
         />
       )}
-      <ChangeRequestCard staffId={staffId} />
+      <ScheduleChangeRequestCard staffId={staffId} />
     </Page>
   );
 }
@@ -152,11 +157,15 @@ function WorkingHoursEditor({
       <Stack gap="sm">
         {conflicts.length > 0 && <ConflictNotice conflicts={conflicts} />}
         <Panel>
-          <Stack gap="sm">
-            {drafts.map((draft) => (
-              <DayRow key={draft.dayOfWeek} draft={draft} onUpdate={updateDay} />
+          <Stack gap="md">
+            {drafts.map((draft, index) => (
+              <Stack key={draft.dayOfWeek} gap="md">
+                {index > 0 && <Divider />}
+                <DayRow draft={draft} onUpdate={updateDay} />
+              </Stack>
             ))}
-            <Group justify="flex-end" pt="xs">
+            <Divider />
+            <Group justify="flex-end">
               <Button
                 loading={saveMutation.isPending}
                 onClick={() => {
@@ -182,16 +191,22 @@ function DayRow({
 }>): React.JSX.Element {
   const label = DAYS.find((entry) => entry.value === draft.dayOfWeek)?.label ?? '';
   return (
-    <Group justify="space-between" wrap="wrap" gap="sm">
+    <Group justify="space-between" align="center" wrap="wrap" gap="md">
       <Switch
-        w={130}
+        w={140}
         label={label}
         checked={draft.isEnabled}
         onChange={(event) => {
           onUpdate(draft.dayOfWeek, { isEnabled: event.currentTarget.checked });
         }}
       />
-      {draft.isEnabled && <DayTimeInputs label={label} draft={draft} onUpdate={onUpdate} />}
+      {draft.isEnabled ? (
+        <DayTimeInputs label={label} draft={draft} onUpdate={onUpdate} />
+      ) : (
+        <Text size="sm" c="dimmed">
+          Day off
+        </Text>
+      )}
     </Group>
   );
 }
@@ -206,98 +221,43 @@ function DayTimeInputs({
   onUpdate: (dayOfWeek: number, patch: Partial<DayDraft>) => void;
 }>): React.JSX.Element {
   const onField = (field: keyof DayDraft) => (event: ChangeEvent<HTMLInputElement>) => {
-    onUpdate(draft.dayOfWeek, { [field]: event.currentTarget.value });
+    const value = event.currentTarget.value;
+    onUpdate(draft.dayOfWeek, { [field]: value });
   };
   return (
-    <Group gap="xs" wrap="wrap">
+    <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm" flex={1} maw={520}>
       <TextInput
+        label="Start"
         aria-label={`${label} start`}
-        w={90}
+        size="sm"
+        placeholder="09:00"
         value={draft.startTime}
         onChange={onField('startTime')}
       />
       <TextInput
+        label="End"
         aria-label={`${label} end`}
-        w={90}
+        size="sm"
+        placeholder="17:00"
         value={draft.endTime}
         onChange={onField('endTime')}
       />
       <TextInput
+        label="Break start"
         aria-label={`${label} break start`}
-        placeholder="Break"
-        w={90}
+        size="sm"
+        placeholder="12:00"
         value={draft.breakStart}
         onChange={onField('breakStart')}
       />
       <TextInput
+        label="Break end"
         aria-label={`${label} break end`}
-        placeholder="End"
-        w={90}
+        size="sm"
+        placeholder="13:00"
         value={draft.breakEnd}
         onChange={onField('breakEnd')}
       />
-    </Group>
-  );
-}
-
-function useSubmitScheduleRequest(staffId: number) {
-  return useMutation({
-    mutationFn: (payload: { dayOfWeek: number; newStartTime: string; newEndTime: string }) =>
-      createScheduleChangeRequest(staffId, payload),
-    onSuccess: (created) => {
-      notifications.show({
-        title: 'Request submitted',
-        message: `Waiting for owner approval (${String(created.conflictingAppointmentCount)} conflicting bookings).`,
-      });
-    },
-    onError: (error) => {
-      notifications.show({ color: 'red', title: 'Request not sent', message: error.message });
-    },
-  });
-}
-
-function ChangeRequestCard({ staffId }: Readonly<{ staffId: number }>): React.JSX.Element {
-  const [dayOfWeek, setDayOfWeek] = useState('1');
-  const [newStartTime, setNewStartTime] = useState('09:00');
-  const [newEndTime, setNewEndTime] = useState('12:00');
-  const submitMutation = useSubmitScheduleRequest(staffId);
-
-  const onText = (setter: (value: string) => void) => (event: ChangeEvent<HTMLInputElement>) => {
-    setter(event.currentTarget.value);
-  };
-
-  return (
-    <Section title="Request schedule change">
-      <Panel>
-        <Group align="flex-end" wrap="wrap" gap="sm">
-          <Select
-            label="Day"
-            w={150}
-            data={DAY_OPTIONS}
-            value={dayOfWeek}
-            onChange={(value) => {
-              if (value !== null) {
-                setDayOfWeek(value);
-              }
-            }}
-          />
-          <TextInput
-            label="New start"
-            w={110}
-            value={newStartTime}
-            onChange={onText(setNewStartTime)}
-          />
-          <TextInput label="New end" w={110} value={newEndTime} onChange={onText(setNewEndTime)} />
-          <Button
-            loading={submitMutation.isPending}
-            onClick={() => {
-              submitMutation.mutate({ dayOfWeek: Number(dayOfWeek), newStartTime, newEndTime });
-            }}
-          >
-            Submit request
-          </Button>
-        </Group>
-      </Panel>
-    </Section>
+    </SimpleGrid>
   );
 }

@@ -1,4 +1,6 @@
-import { Button, Group, Text } from '@mantine/core';
+import { ActionIcon, Badge, Button, Group, Text } from '@mantine/core';
+import { DatePickerInput } from '@mantine/dates';
+import { IconCalendar, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { Columns } from '../../components/layout/Columns';
 import { Page } from '../../components/layout/Page';
@@ -16,13 +18,20 @@ export function StaffAgendaPage(): React.JSX.Element {
     agenda.workingHours === null
       ? 'Day off'
       : `${agenda.workingHours.startTime}–${agenda.workingHours.endTime}`;
-  const subtitle = `${dayjs(agenda.day).format('dddd D MMMM')} · ${account?.fullName ?? ''} · ${hoursNote}`;
+  const subtitle = `${dayjs(agenda.day).format('dddd, D MMMM YYYY')} · ${account?.fullName ?? ''}`;
 
   return (
     <Page
       title="Daily agenda"
       subtitle={subtitle}
-      actions={<AgendaDayControls day={agenda.day} onChangeDay={agenda.setDay} />}
+      actions={
+        <AgendaDayControls
+          day={agenda.day}
+          hoursNote={hoursNote}
+          isDayOff={agenda.workingHours === null}
+          onChangeDay={agenda.setDay}
+        />
+      }
     >
       <AgendaSummary total={agenda.appointments.length} remaining={agenda.remaining} />
       <Columns>
@@ -51,40 +60,76 @@ export function StaffAgendaPage(): React.JSX.Element {
 
 function AgendaDayControls({
   day,
+  hoursNote,
+  isDayOff,
   onChangeDay,
-}: Readonly<{ day: string; onChangeDay: (nextDay: string) => void }>): React.JSX.Element {
-  const shiftDay = (delta: number): void => {
-    onChangeDay(dayjs(day).add(delta, 'day').format('YYYY-MM-DD'));
-  };
+}: Readonly<{
+  day: string;
+  hoursNote: string;
+  isDayOff: boolean;
+  onChangeDay: (nextDay: string) => void;
+}>): React.JSX.Element {
   return (
-    <Group gap="xs">
+    <Group gap="xs" wrap="wrap">
+      <Badge color={isDayOff ? 'gray' : 'dark'} variant="light" size="lg">
+        {hoursNote}
+      </Badge>
+      <AgendaDateSwitcher day={day} onChangeDay={onChangeDay} />
       <Button
         variant="default"
-        size="xs"
-        onClick={() => {
-          shiftDay(-1);
-        }}
-      >
-        Previous day
-      </Button>
-      <Button
-        variant="default"
-        size="xs"
+        size="sm"
         onClick={() => {
           onChangeDay(dayjs().format('YYYY-MM-DD'));
         }}
       >
         Today
       </Button>
-      <Button
+    </Group>
+  );
+}
+
+function AgendaDateSwitcher({
+  day,
+  onChangeDay,
+}: Readonly<{ day: string; onChangeDay: (nextDay: string) => void }>): React.JSX.Element {
+  const shiftDay = (delta: number): void => {
+    onChangeDay(dayjs(day).add(delta, 'day').format('YYYY-MM-DD'));
+  };
+  return (
+    <Group gap="xs" wrap="nowrap">
+      <ActionIcon
         variant="default"
-        size="xs"
+        size="lg"
+        aria-label="Previous day"
+        onClick={() => {
+          shiftDay(-1);
+        }}
+      >
+        <IconChevronLeft size={16} />
+      </ActionIcon>
+      <DatePickerInput
+        aria-label="Select agenda date"
+        leftSection={<IconCalendar size={15} />}
+        valueFormat="ddd, D MMM"
+        size="sm"
+        w={150}
+        value={day}
+        onChange={(next) => {
+          if (next !== null) {
+            onChangeDay(next);
+          }
+        }}
+      />
+      <ActionIcon
+        variant="default"
+        size="lg"
+        aria-label="Next day"
         onClick={() => {
           shiftDay(1);
         }}
       >
-        Next day
-      </Button>
+        <IconChevronRight size={16} />
+      </ActionIcon>
     </Group>
   );
 }

@@ -2,8 +2,8 @@ import { Button, Group, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { listServices, updateService } from '../../api/catalogApi';
-import type { Service } from '../../api/types';
+import { listServices, listStaff, updateService } from '../../api/catalogApi';
+import type { Service, StaffMember } from '../../api/types';
 import { Panel } from '../../components/layout/Panel';
 import { AddServiceModal, ServiceRuleModal } from './ServiceModals';
 
@@ -21,18 +21,26 @@ function useDeactivateService(organizationId: number) {
   });
 }
 
+function useServicesTabData(organizationId: number) {
+  const servicesQuery = useQuery({
+    queryKey: ['services', organizationId],
+    queryFn: () => listServices(organizationId),
+  });
+  const staffQuery = useQuery({
+    queryKey: ['staff', organizationId],
+    queryFn: () => listStaff(organizationId),
+  });
+  return { services: servicesQuery.data ?? [], staffList: staffQuery.data ?? [] };
+}
+
 /** UC-11 / UC-12: owner service catalogue and per-service booking rules. */
 export function ServicesTab({
   organizationId,
 }: Readonly<{ organizationId: number }>): React.JSX.Element {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [ruleTarget, setRuleTarget] = useState<Service | null>(null);
-  const servicesQuery = useQuery({
-    queryKey: ['services', organizationId],
-    queryFn: () => listServices(organizationId),
-  });
+  const { services, staffList } = useServicesTabData(organizationId);
   const deactivateMutation = useDeactivateService(organizationId);
-  const services = servicesQuery.data ?? [];
 
   return (
     <Stack gap="md">
@@ -48,6 +56,7 @@ export function ServicesTab({
       </Group>
       <ServiceList
         services={services}
+        staffList={staffList}
         isSaving={deactivateMutation.isPending}
         onEditRules={setRuleTarget}
         onDeactivate={(service) => {
@@ -72,13 +81,22 @@ export function ServicesTab({
   );
 }
 
+function staffNamesForService(serviceId: number, staffList: StaffMember[]): string {
+  const assigned = staffList
+    .filter((member) => member.serviceIds.includes(serviceId))
+    .map((member) => member.fullName);
+  return assigned.length === 0 ? 'No staff assigned' : assigned.join(', ');
+}
+
 function ServiceList({
   services,
+  staffList,
   isSaving,
   onEditRules,
   onDeactivate,
 }: Readonly<{
   services: Service[];
+  staffList: StaffMember[];
   isSaving: boolean;
   onEditRules: (service: Service) => void;
   onDeactivate: (service: Service) => void;
@@ -92,6 +110,7 @@ function ServiceList({
         <ServiceRow
           key={service.serviceId}
           service={service}
+          assignedStaff={staffNamesForService(service.serviceId, staffList)}
           isSaving={isSaving}
           onEditRules={() => {
             onEditRules(service);
@@ -107,11 +126,13 @@ function ServiceList({
 
 function ServiceRow({
   service,
+  assignedStaff,
   isSaving,
   onEditRules,
   onDeactivate,
 }: Readonly<{
   service: Service;
+  assignedStaff: string;
   isSaving: boolean;
   onEditRules: () => void;
   onDeactivate: () => void;
@@ -122,6 +143,7 @@ function ServiceRow({
       : '';
   const prefix = service.description === '' ? '' : `${service.description} · `;
   const summary = `${prefix}${String(service.durationMinutes)} min${buffer}`;
+
   return (
     <Panel>
       <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
@@ -129,6 +151,9 @@ function ServiceRow({
           <Text fw={600}>{service.name}</Text>
           <Text size="sm" c="dimmed">
             {summary}
+          </Text>
+          <Text size="xs" c="dimmed">
+            Staff: {assignedStaff}
           </Text>
         </Stack>
         <Group gap="xs">
