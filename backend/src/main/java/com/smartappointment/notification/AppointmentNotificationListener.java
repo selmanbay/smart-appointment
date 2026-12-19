@@ -5,9 +5,8 @@ import com.smartappointment.booking.AppointmentNoticeService;
 import com.smartappointment.booking.dto.AppointmentNotice;
 import java.time.Clock;
 import java.time.Instant;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -39,9 +38,13 @@ class AppointmentNotificationListener {
     this.clock = clock;
   }
 
-  /** Runs after commit in its own transaction, so the record is written even if sending fails. */
+  /**
+   * Runs after commit on its own thread, outside any transaction: reading the notice and saving the
+   * record each take a connection only briefly, and none is held while the e-mail is sent. The
+   * appointment request has already answered (SRS P3 allows 30 s for the notice).
+   */
+  @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void onAppointmentChange(AppointmentEvent event) {
     AppointmentNotice notice = appointmentNoticeService.noticeFor(event.appointmentId());
     Instant now = clock.instant();
