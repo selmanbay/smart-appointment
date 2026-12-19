@@ -3,14 +3,19 @@ import {
   Anchor,
   Button,
   Center,
+  Container,
   Divider,
+  Group,
   Paper,
   PasswordInput,
+  SimpleGrid,
   Stack,
   Text,
   TextInput,
+  ThemeIcon,
   Title,
 } from '@mantine/core';
+import { IconCalendarCheck, IconClock, IconUsers } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type SyntheticEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -34,6 +39,24 @@ const DEMO_USERS = [
   { label: 'System Admin', role: 'System admin', email: 'admin@example.com' },
 ];
 
+const HIGHLIGHTS = [
+  {
+    icon: <IconClock size={18} />,
+    title: 'Estimated waiting times',
+    detail: 'See projected wait times and ranked staff recommendations before booking.',
+  },
+  {
+    icon: <IconCalendarCheck size={18} />,
+    title: 'Online rescheduling and cancellation',
+    detail: 'Move or cancel bookings within service rules with automatic e-mail notices.',
+  },
+  {
+    icon: <IconUsers size={18} />,
+    title: 'Team schedules and workload',
+    detail: 'Track daily agendas, working hours, occupancy and customer feedback.',
+  },
+];
+
 function useSignInMutation() {
   const { signIn } = useSession();
   const navigate = useNavigate();
@@ -48,10 +71,22 @@ function useSignInMutation() {
 
 /** UC-2: e-mail and password sign-in backed by POST /api/v1/auth/login (ADR-0015). */
 export function SignInPage(): React.JSX.Element {
+  return (
+    <Center mih="100vh" bg="gray.0" p="md">
+      <Container size={960} w="100%" px={0}>
+        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl" verticalSpacing="xl">
+          <LandingOverview />
+          <SignInCard />
+        </SimpleGrid>
+      </Container>
+    </Center>
+  );
+}
+
+function SignInCard(): React.JSX.Element {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const signInMutation = useSignInMutation();
-
   const signInWithDemo = (demoEmail: string): void => {
     setEmail(demoEmail);
     setPassword(DEMO_PASSWORD);
@@ -59,40 +94,71 @@ export function SignInPage(): React.JSX.Element {
   };
 
   return (
-    <Center mih="100vh" bg="gray.0" p="md">
-      <Paper withBorder p="xl" w={420} maw="100%">
-        <Stack gap="lg">
-          <Stack gap={4}>
-            <Title order={1}>Sign in</Title>
-            <Text size="sm" c="dimmed">
-              Enter your e-mail and password to continue.
-            </Text>
-          </Stack>
-          {signInMutation.isError && (
-            <Alert color="red" title="Sign-in failed">
-              {signInMutation.error.message}
-            </Alert>
-          )}
-          <SignInForm
-            email={email}
-            password={password}
-            isPending={signInMutation.isPending}
-            onEmailChange={setEmail}
-            onPasswordChange={setPassword}
-            onSubmit={() => {
-              signInMutation.mutate({ email: email.trim(), password });
-            }}
-          />
-          <Text size="sm" c="dimmed" ta="center">
-            New here?{' '}
-            <Anchor component={Link} to="/register">
-              Create a customer account
-            </Anchor>
+    <Paper withBorder p="xl">
+      <Stack gap="lg">
+        <Stack gap={4}>
+          <Title order={2}>Sign in</Title>
+          <Text size="sm" c="dimmed">
+            Enter your e-mail and password to continue.
           </Text>
-          <DemoAccountButtons isLoading={signInMutation.isPending} onChoose={signInWithDemo} />
         </Stack>
-      </Paper>
-    </Center>
+        {signInMutation.isError && (
+          <Alert color="red" title="Sign-in failed">
+            {signInMutation.error.message}
+          </Alert>
+        )}
+        <SignInForm
+          email={email}
+          password={password}
+          isPending={signInMutation.isPending}
+          onEmailChange={setEmail}
+          onPasswordChange={setPassword}
+          onSubmit={() => {
+            signInMutation.mutate({ email: email.trim(), password });
+          }}
+        />
+        <Text size="sm" c="dimmed" ta="center">
+          New here?{' '}
+          <Anchor component={Link} to="/register">
+            Create a customer account
+          </Anchor>
+        </Text>
+        <DemoAccountButtons isLoading={signInMutation.isPending} onChoose={signInWithDemo} />
+      </Stack>
+    </Paper>
+  );
+}
+
+function LandingOverview(): React.JSX.Element {
+  return (
+    <Stack justify="center" gap="lg" py="md">
+      <Stack gap="xs">
+        <Text size="xs" fw={600} c="accent.7" tt="uppercase">
+          Smart Appointment
+        </Text>
+        <Title order={1}>Appointment scheduling with transparent waiting times</Title>
+        <Text c="dimmed">
+          Book services, follow daily staff agendas and manage organization schedules in one place.
+        </Text>
+      </Stack>
+      <Stack gap="md">
+        {HIGHLIGHTS.map((highlight) => (
+          <Group key={highlight.title} align="flex-start" wrap="nowrap" gap="sm">
+            <ThemeIcon variant="light" color="accent" size="md" radius="sm">
+              {highlight.icon}
+            </ThemeIcon>
+            <Stack gap={2}>
+              <Text size="sm" fw={600}>
+                {highlight.title}
+              </Text>
+              <Text size="xs" c="dimmed">
+                {highlight.detail}
+              </Text>
+            </Stack>
+          </Group>
+        ))}
+      </Stack>
+    </Stack>
   );
 }
 
@@ -155,25 +221,28 @@ function DemoAccountButtons({
   return (
     <Stack gap="xs">
       <Divider label="Local demo accounts" labelPosition="center" />
-      {DEMO_USERS.map((demo) => (
-        <Button
-          key={demo.email}
-          variant="default"
-          size="sm"
-          justify="space-between"
-          disabled={isLoading}
-          onClick={() => {
-            onChoose(demo.email);
-          }}
-          rightSection={
-            <Text size="xs" c="dimmed">
-              {demo.role}
-            </Text>
-          }
-        >
-          {demo.label}
-        </Button>
-      ))}
+      <Stack gap="xs">
+        {DEMO_USERS.map((demo) => (
+          <Button
+            key={demo.email}
+            variant="default"
+            size="sm"
+            fullWidth
+            justify="space-between"
+            disabled={isLoading}
+            onClick={() => {
+              onChoose(demo.email);
+            }}
+            rightSection={
+              <Text size="xs" c="dimmed">
+                {demo.role}
+              </Text>
+            }
+          >
+            {demo.label}
+          </Button>
+        ))}
+      </Stack>
     </Stack>
   );
 }

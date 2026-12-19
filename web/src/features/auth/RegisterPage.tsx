@@ -88,7 +88,8 @@ function RegisterForm({
     draft.password.length >= MIN_PASSWORD_LENGTH;
 
   const setField = (field: keyof RegisterDraft) => (event: ChangeEvent<HTMLInputElement>) => {
-    setDraft((current) => ({ ...current, [field]: event.currentTarget.value }));
+    const value = event.currentTarget.value;
+    setDraft((current) => ({ ...current, [field]: value }));
   };
 
   const handleSubmit = (event: SyntheticEvent<HTMLFormElement>): void => {
