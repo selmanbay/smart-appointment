@@ -11,7 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
  * The days of an analytics request, both included, and the instants [start, until) they cover in
  * the organization's time zone.
  */
-record ReportingPeriod(LocalDate from, LocalDate to, Instant start, Instant until) {
+record ReportingPeriod(LocalDate from, LocalDate to, Instant start, Instant until, ZoneId zone) {
 
   /** About a year; longer periods would read too many rows in one request. */
   static final int MAX_DAYS = 366;
@@ -29,6 +29,7 @@ record ReportingPeriod(LocalDate from, LocalDate to, Instant start, Instant unti
         from,
         to,
         from.atStartOfDay(zone).toInstant(),
-        to.plusDays(1).atStartOfDay(zone).toInstant());
+        to.plusDays(1).atStartOfDay(zone).toInstant(),
+        zone);
   }
 }

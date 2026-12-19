@@ -65,6 +65,10 @@ class AnalyticsIT {
     assertThat(((Number) JsonPath.read(body, "$.total.meanRating")).doubleValue())
         .isBetween(4.0, 5.0);
     List<String> names = JsonPath.read(body, "$.byStaff[*].fullName");
+    assertThat(((Number) JsonPath.read(body, "$.total.meanEstimatedWaitMinutes")).doubleValue())
+        .isNotNegative();
+    assertThat(((Number) JsonPath.read(body, "$.total.meanEstimationErrorMinutes")).doubleValue())
+        .isNotNegative();
     assertThat(names).contains("Maya Chen", "Daniel Brooks");
     List<Integer> bookedByStaff = JsonPath.read(body, "$.byStaff[*].booked");
     assertThat(bookedByStaff.stream().mapToLong(Integer::longValue).sum()).isEqualTo(booked);
@@ -80,6 +84,7 @@ class AnalyticsIT {
     assertThat((Integer) JsonPath.read(body, "$.total.booked")).isZero();
     assertThat((Object) JsonPath.read(body, "$.total.meanWaitMinutes")).isNull();
     assertThat((Object) JsonPath.read(body, "$.total.meanRating")).isNull();
+    assertThat((Object) JsonPath.read(body, "$.total.meanEstimationErrorMinutes")).isNull();
     assertThat(((Number) JsonPath.read(body, "$.total.occupancy")).doubleValue()).isZero();
   }
 

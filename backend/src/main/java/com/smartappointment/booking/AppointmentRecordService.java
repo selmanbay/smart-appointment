@@ -29,6 +29,7 @@ public class AppointmentRecordService {
     return new AppointmentRecord(
         appointment.getAppointmentId(),
         appointment.getStaffId(),
+        appointment.getServiceId(),
         appointment.getStatus(),
         appointment.getStartTime(),
         appointment.getEndTime(),

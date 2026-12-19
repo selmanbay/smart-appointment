@@ -15,7 +15,9 @@ public record StaffAnalytics(
     double noShowRate,
     Double meanWaitMinutes,
     Double occupancy,
-    Double meanRating) {
+    Double meanRating,
+    Double meanEstimatedWaitMinutes,
+    Double meanEstimationErrorMinutes) {
 
   public static StaffAnalytics from(Long staffId, String fullName, AnalyticsFigures figures) {
     return new StaffAnalytics(
@@ -29,6 +31,8 @@ public record StaffAnalytics(
         figures.noShowRate(),
         figures.meanWaitMinutes(),
         figures.occupancy(),
-        figures.meanRating());
+        figures.meanRating(),
+        figures.meanEstimatedWaitMinutes(),
+        figures.meanEstimationErrorMinutes());
   }
 }

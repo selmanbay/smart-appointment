@@ -4,15 +4,16 @@ import com.smartappointment.analytics.dto.AnalyticsFigures;
 import com.smartappointment.booking.AppointmentStatus;
 import com.smartappointment.booking.dto.AppointmentRecord;
 import com.smartappointment.estimation.Utilisation;
+import com.smartappointment.feedback.dto.StaffAppointmentRating;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalDouble;
 
 /**
- * Calculates the figures of SRS 2.6 and Eq. 2 from stored appointments, ratings and the available
- * working time. No I/O, so every formula is tested on its own.
+ * Calculates the figures of SRS 2.6 and Eq. 2 from stored appointments, ratings, estimated waits
+ * and the available working time. No I/O, so every formula is tested on its own.
  */
 final class WorkloadFigures {
 
@@ -21,11 +22,12 @@ final class WorkloadFigures {
   private WorkloadFigures() {}
 
   /**
-   * {@code appointments} are those that start in the period (a rescheduled appointment is one row,
-   * so it is counted once); {@code availableTime} is zero when nobody works in the period.
+   * {@code records.appointments()} are those that start in the period (a rescheduled appointment is
+   * one row, so it is counted once); {@code availableTime} is zero when nobody works in the period.
    */
-  static AnalyticsFigures calculate(
-      List<AppointmentRecord> appointments, Collection<Short> ratings, Duration availableTime) {
+  static AnalyticsFigures calculate(PeriodRecords records, Duration availableTime) {
+    List<AppointmentRecord> appointments = records.appointments();
+    Map<Long, Duration> estimatedWaits = records.estimatedWaitByAppointmentId();
     int booked = appointments.size();
     int cancelled = count(appointments, AppointmentStatus.CANCELLED);
     int noShows = count(appointments, AppointmentStatus.NO_SHOW);
@@ -38,7 +40,9 @@ final class WorkloadFigures {
         rate(noShows, booked - cancelled),
         meanWaitMinutes(appointments),
         occupancy(appointments, availableTime),
-        meanRating(ratings));
+        meanRating(records.ratings()),
+        EstimationAccuracy.meanEstimatedWaitMinutes(appointments, estimatedWaits),
+        EstimationAccuracy.meanErrorMinutes(appointments, estimatedWaits));
   }
 
   /**
@@ -70,12 +74,13 @@ final class WorkloadFigures {
     return Math.min(1.0, Utilisation.share(bookedDurations, availableTime));
   }
 
-  private static Double meanRating(Collection<Short> ratings) {
-    OptionalDouble mean = ratings.stream().mapToInt(Short::intValue).average();
+  private static Double meanRating(List<StaffAppointmentRating> ratings) {
+    OptionalDouble mean = ratings.stream().mapToInt(StaffAppointmentRating::rating).average();
     return mean.isPresent() ? mean.getAsDouble() : null;
   }
 
-  private static long waitSeconds(AppointmentRecord appointment) {
+  /** The measured wait of one appointment whose service start was recorded (SRS 2.6). */
+  static long waitSeconds(AppointmentRecord appointment) {
     Instant checkedIn = appointment.checkedInAt();
     Instant ready =
         checkedIn != null && checkedIn.isAfter(appointment.start())

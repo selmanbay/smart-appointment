@@ -10,10 +10,12 @@ import static org.assertj.core.api.Assertions.within;
 import com.smartappointment.analytics.dto.AnalyticsFigures;
 import com.smartappointment.booking.AppointmentStatus;
 import com.smartappointment.booking.dto.AppointmentRecord;
+import com.smartappointment.feedback.dto.StaffAppointmentRating;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +35,7 @@ class WorkloadFiguresTest {
             visit(CANCELLED, 90, null, null),
             visit(BOOKED, 120, null, null));
 
-    AnalyticsFigures figures = WorkloadFigures.calculate(appointments, List.of(), SEVEN_HOURS);
+    AnalyticsFigures figures = WorkloadFigures.calculate(records(appointments), SEVEN_HOURS);
 
     assertThat(figures.booked()).isEqualTo(5);
     assertThat(figures.completed()).isEqualTo(2);
@@ -45,7 +47,7 @@ class WorkloadFiguresTest {
 
   @Test
   void anEmptyPeriodHasZeroRatesAndNoMeasuredFigures() {
-    AnalyticsFigures figures = WorkloadFigures.calculate(List.of(), List.of(), SEVEN_HOURS);
+    AnalyticsFigures figures = WorkloadFigures.calculate(records(List.of()), SEVEN_HOURS);
 
     assertThat(figures.booked()).isZero();
     assertThat(figures.cancellationRate()).isZero();
@@ -58,7 +60,7 @@ class WorkloadFiguresTest {
   @Test
   void onlyCancelledAppointmentsGiveANoShowRateOfZero() {
     AnalyticsFigures figures =
-        WorkloadFigures.calculate(List.of(visit(CANCELLED, 0, null, null)), List.of(), SEVEN_HOURS);
+        WorkloadFigures.calculate(records(List.of(visit(CANCELLED, 0, null, null))), SEVEN_HOURS);
 
     assertThat(figures.cancellationRate()).isEqualTo(1.0);
     assertThat(figures.noShowRate()).isZero();
@@ -108,10 +110,19 @@ class WorkloadFiguresTest {
   void meanRatingAveragesTheRatings() {
     AnalyticsFigures figures =
         WorkloadFigures.calculate(
-            List.of(), List.of((short) 5, (short) 4, (short) 4), Duration.ZERO);
+            new PeriodRecords(List.of(), List.of(rating(5), rating(4), rating(4)), Map.of()),
+            Duration.ZERO);
 
     assertThat(figures.meanRating()).isCloseTo(13.0 / 3, within(1e-9));
     assertThat(figures.occupancy()).isNull();
+  }
+
+  private static PeriodRecords records(List<AppointmentRecord> appointments) {
+    return new PeriodRecords(appointments, List.of(), Map.of());
+  }
+
+  private static StaffAppointmentRating rating(int stars) {
+    return new StaffAppointmentRating(1L, (short) stars);
   }
 
   /**
@@ -123,6 +134,7 @@ class WorkloadFiguresTest {
     Instant start = NINE.plus(Duration.ofMinutes(startMinute));
     return new AppointmentRecord(
         (long) startMinute,
+        1L,
         1L,
         status,
         start,
