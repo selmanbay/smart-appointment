@@ -1,6 +1,6 @@
 import {
   AppShell,
-  Burger,
+  Badge,
   Button,
   Group,
   NavLink,
@@ -8,45 +8,29 @@ import {
   Text,
   useMantineTheme,
 } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
-import {
-  IconCalendarPlus,
-  IconCalendarTime,
-  IconChartBar,
-  IconListCheck,
-} from '@tabler/icons-react';
+import { useMediaQuery } from '@mantine/hooks';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
-import type { Role } from '../../api/types';
 import { ROLE_LABEL } from '../session/roleLabels';
 import { useSession } from '../session/SessionContext';
-
-const NAVIGATION: Record<Role, { label: string; path: string; icon: React.JSX.Element }[]> = {
-  CUSTOMER: [
-    { label: 'Book appointment', path: '/book', icon: <IconCalendarPlus size={18} /> },
-    { label: 'My appointments', path: '/appointments', icon: <IconListCheck size={18} /> },
-  ],
-  STAFF: [{ label: 'Daily agenda', path: '/agenda', icon: <IconCalendarTime size={18} /> }],
-  ORGANIZATION_OWNER: [
-    { label: 'Analytics', path: '/analytics', icon: <IconChartBar size={18} /> },
-  ],
-  SYSTEM_ADMIN: [],
-};
+import { MobileBottomBar } from './MobileBottomBar';
+import { NAVIGATION } from './navigation';
 
 export function AppFrame(): React.JSX.Element {
   const theme = useMantineTheme();
+  const isMobile = useMediaQuery('(max-width: 48em)');
   const { account } = useSession();
   const { pathname } = useLocation();
   const links = account === null ? [] : NAVIGATION[account.role];
-  const [isNavigationOpen, navigation] = useDisclosure(false);
 
   return (
     <AppShell
       header={{ height: 56 }}
-      navbar={{ width: 240, breakpoint: 'sm', collapsed: { mobile: !isNavigationOpen } }}
-      padding="lg"
+      navbar={{ width: 240, breakpoint: 'sm', collapsed: { mobile: true } }}
+      footer={{ height: 64, collapsed: !isMobile || links.length === 0 }}
+      padding={{ base: 'md', sm: 'lg' }}
     >
-      <AppShell.Header px="lg">
-        <FrameHeader isNavigationOpen={isNavigationOpen} onToggleNavigation={navigation.toggle} />
+      <AppShell.Header px={{ base: 'md', sm: 'lg' }}>
+        <FrameHeader />
       </AppShell.Header>
       <AppShell.Navbar p="sm">
         <Stack gap="xs">
@@ -63,7 +47,6 @@ export function AppFrame(): React.JSX.Element {
               label={link.label}
               leftSection={link.icon}
               active={pathname === link.path}
-              onClick={navigation.close}
             />
           ))}
         </Stack>
@@ -71,41 +54,38 @@ export function AppFrame(): React.JSX.Element {
       <AppShell.Main bg={theme.other.canvas as string}>
         <Outlet />
       </AppShell.Main>
+      <AppShell.Footer hiddenFrom="sm">
+        <MobileBottomBar links={links} pathname={pathname} />
+      </AppShell.Footer>
     </AppShell>
   );
 }
 
-function FrameHeader({
-  isNavigationOpen,
-  onToggleNavigation,
-}: Readonly<{ isNavigationOpen: boolean; onToggleNavigation: () => void }>): React.JSX.Element {
+function FrameHeader(): React.JSX.Element {
   const { account, signOut } = useSession();
   const navigate = useNavigate();
   const handleSignOut = (): void => {
-    signOut();
-    void navigate('/sign-in');
+    void signOut().then(() => {
+      void navigate('/sign-in');
+    });
   };
   return (
-    <Group h="100%" justify="space-between">
-      <Group gap="sm">
-        <Burger
-          opened={isNavigationOpen}
-          onClick={onToggleNavigation}
-          hiddenFrom="sm"
-          size="sm"
-          aria-label="Toggle navigation"
-        />
-        <Text fw={600}>Smart Appointment</Text>
-      </Group>
+    <Group h="100%" justify="space-between" wrap="nowrap">
+      <Text fw={600} truncate>
+        Smart Appointment
+      </Text>
       {account !== null && (
-        <Group gap="sm">
+        <Group gap="sm" wrap="nowrap">
+          <Badge hiddenFrom="sm" variant="light" color="gray">
+            {ROLE_LABEL[account.role]}
+          </Badge>
           <Text size="sm" visibleFrom="sm">
             {account.fullName}
           </Text>
           <Text size="sm" c="dimmed" visibleFrom="sm">
             {ROLE_LABEL[account.role]}
           </Text>
-          <Button variant="subtle" size="xs" onClick={handleSignOut}>
+          <Button variant="subtle" size="xs" visibleFrom="sm" onClick={handleSignOut}>
             Sign out
           </Button>
         </Group>
