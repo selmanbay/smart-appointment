@@ -33,6 +33,14 @@ public interface StaffRepository extends JpaRepository<Staff, Long> {
           + " from Staff s join AppUser u on u.userId = s.userId where s.staffId = :staffId")
   Optional<StaffMemberSummary> findMemberSummary(@Param("staffId") Long staffId);
 
+  /** Every staff member of the organization, active or not, in staff id order (F10). */
+  @Query(
+      "select new com.smartappointment.catalog.dto.StaffMemberSummary("
+          + "s.staffId, u.fullName, s.title, s.capacity)"
+          + " from Staff s join AppUser u on u.userId = s.userId"
+          + " where u.organizationId = :organizationId order by s.staffId")
+  List<StaffMemberSummary> findOrganizationMembers(@Param("organizationId") Long organizationId);
+
   /** The staff member's organization lives on the user account (joined by entity name). */
   @Query(
       "select u.organizationId from Staff s join AppUser u on u.userId = s.userId"

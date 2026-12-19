@@ -51,6 +51,12 @@ public class StaffLookupService {
     return staffRepository.findMemberSummary(staffId);
   }
 
+  /** Every staff member of the organization, active or not, in staff id order. */
+  @Transactional(readOnly = true)
+  public List<StaffMemberSummary> findOrganizationMembers(Long organizationId) {
+    return staffRepository.findOrganizationMembers(organizationId);
+  }
+
   /** The organization the staff member works for; empty when the staff member does not exist. */
   @Transactional(readOnly = true)
   public Optional<Long> findOrganizationId(Long staffId) {
