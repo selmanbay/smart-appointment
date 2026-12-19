@@ -25,7 +25,7 @@ smart-appointment/
 │   ├── pom.xml, mvnw, Dockerfile    build, pinned versions, container image
 │   ├── config/checkstyle.xml        naming, size, coupling rules (ADR-0007)
 │   ├── config/README.md             quality tooling and ArchUnit rules
-│   ├── load-tests/                  k6 scenarios for SRS P1, P2                       [empty]
+│   ├── load-tests/                  k6 scenarios for SRS P1, P2                       [built]
 │   └── src/
 │       ├── main/java/com/smartappointment/
 │       │   ├── BackendApplication.java

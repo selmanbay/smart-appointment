@@ -14,7 +14,8 @@ Eq. 2, learned duration Eq. 3, estimated wait Eq. 4) is done, plain Java with no
 Free slots (B6), staff recommendation (B7), booking under a capacity lock (B8), reschedule /
 cancel (B9), status changes with learned duration (B10), the agenda / my appointments reads (B11)
 and e-mail notices after commit (B12) are done: every backend MVP task of the handoff is
-implemented. Feedback (F11: rate, list) and analytics (F10: workload figures) endpoints followed.
+implemented. Feedback (F11: rate, list) and analytics (F10: workload figures) endpoints followed. k6 load
+tests pass SRS P1 and P2 with 500 users after a pool-deadlock fix in the e-mail listener.
 `make backend-verify` passes (317 tests: 288 unit, slice, repository and architecture plus 29
 integration) and the app starts against
 PostgreSQL with `ddl-auto: validate`. Goal: an MVP that runs locally (backend + React + PostgreSQL

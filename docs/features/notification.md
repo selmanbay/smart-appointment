@@ -17,9 +17,16 @@ In progress
 ## Open questions
 
 - [ ] How many hours before the appointment is the reminder sent? (the SRS gives no number)
-- [ ] The e-mail is sent right after commit in the request's thread, so a slow SMTP server delays the response by up to `MAIL_TIMEOUT_MS`. Make it asynchronous (`@Async`) as the SDD says? It needs an executor and an await helper for tests. (Selman)
+- [x] The e-mail is sent right after commit in the request's thread, so a slow SMTP server delays the response by up to `MAIL_TIMEOUT_MS`. Make it asynchronous (`@Async`) as the SDD says? It needs an executor and an await helper for tests. (Selman) → Yes, done 2026-12-19: the load test showed it also deadlocks the connection pool (see Log).
 
 ## Log
+
+### 2026-12-19 · zanyar · backend
+
+- **Done:** Appointment e-mails are now sent asynchronously (`@Async` on the after-commit listener, `common.config.AsyncConfig`, Spring Boot's virtual-thread executor) and outside any transaction.
+- **Why:** In the 500-user load test (SRS P1, P2) every booking, reschedule and cancellation held its request's connection while the listener's `REQUIRES_NEW` borrowed a second one for the whole SMTP send. With enough writes at once the 10-connection pool deadlocked: requests waited for the 30 s pool time-out and 27–30 % failed. Hikari's leak detection traced every held connection to those three write paths.
+- **State / next:** After the change the same test has 0 % errors. `NotificationIT` now waits up to 10 s for the record (P3 allows 30 s). `./mvnw verify` green (317 tests). The notice is lost if the backend stops between commit and send; a retry job is still an open point for reminders (F8).
+- **Refs:** UC-20, SRS P1, P2, P3, `backend/load-tests/README.md`
 
 ### 2026-11-26 · yusuf · backend
 
