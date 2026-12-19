@@ -11,7 +11,7 @@ interface Figure {
   detail: string;
 }
 
-function figuresOf(total: AnalyticsFigures): Figure[] {
+function countFigures(total: AnalyticsFigures): Figure[] {
   return [
     {
       label: 'Booked',
@@ -29,15 +29,34 @@ function figuresOf(total: AnalyticsFigures): Figure[] {
       detail: `${String(total.noShows)} no-shows`,
     },
     {
-      label: 'Mean wait',
-      value:
-        total.meanWaitMinutes === null ? NOT_MEASURED : formatMeanMinutes(total.meanWaitMinutes),
-      detail: 'From check-in to service start',
-    },
-    {
       label: 'Occupancy',
       value: total.occupancy === null ? NOT_MEASURED : formatPercent(total.occupancy),
       detail: 'Booked share of working time',
+    },
+  ];
+}
+
+function minutesOrNotMeasured(minutes: number | null, prefix = ''): string {
+  return minutes === null ? NOT_MEASURED : `${prefix}${formatMeanMinutes(minutes)}`;
+}
+
+/** Measured against estimated waiting time: how well SRS Eq. 4 predicted the wait. */
+function waitFigures(total: AnalyticsFigures): Figure[] {
+  return [
+    {
+      label: 'Mean wait',
+      value: minutesOrNotMeasured(total.meanWaitMinutes),
+      detail: 'From check-in to service start',
+    },
+    {
+      label: 'Estimated wait',
+      value: minutesOrNotMeasured(total.meanEstimatedWaitMinutes),
+      detail: 'What the system predicted for the same visits',
+    },
+    {
+      label: 'Estimate error',
+      value: minutesOrNotMeasured(total.meanEstimationErrorMinutes, '± '),
+      detail: 'Mean gap between estimate and measured wait',
     },
     {
       label: 'Mean rating',
@@ -50,8 +69,8 @@ function figuresOf(total: AnalyticsFigures): Figure[] {
 /** UC-15: the organization's totals for the period, one panel per figure. */
 export function FigureGrid({ total }: Readonly<{ total: AnalyticsFigures }>): React.JSX.Element {
   return (
-    <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }} spacing="md">
-      {figuresOf(total).map((figure) => (
+    <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="md">
+      {[...countFigures(total), ...waitFigures(total)].map((figure) => (
         <Panel key={figure.label}>
           <Stack gap="xs">
             <Text size="sm" c="dimmed">

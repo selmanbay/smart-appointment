@@ -16,6 +16,7 @@ const CANCELLED_EVERY = 13;
 const UNRATED_EVERY = 3;
 const RATED_FIVE_EVERY = 4;
 const MAX_WAIT_MINUTES = 9;
+const ESTIMATE_SPREAD = 5;
 /** 09:00–17:00 with a one-hour break, as in the demo working hours. */
 export const WORKING_MINUTES_PER_DAY = 420;
 
@@ -34,6 +35,15 @@ function ratingOf(slotNumber: number): number {
   return slotNumber % RATED_FIVE_EVERY === 0 ? 4 : 5;
 }
 
+function waitOf(slotNumber: number): number {
+  return (slotNumber * 7) % MAX_WAIT_MINUTES;
+}
+
+/** The Eq. 4 estimate lands within a few minutes of the measured wait, as with the demo data. */
+function estimateOf(slotNumber: number): number {
+  return Math.max(0, waitOf(slotNumber) + ((slotNumber * 3) % ESTIMATE_SPREAD) - 2);
+}
+
 function pastVisit(slotNumber: number, staffId: number, start: dayjs.Dayjs): DatedVisit {
   const status = statusOf(slotNumber);
   const isCompleted = status === 'COMPLETED';
@@ -43,7 +53,8 @@ function pastVisit(slotNumber: number, staffId: number, start: dayjs.Dayjs): Dat
     status,
     start: start.toISOString(),
     durationMinutes: SLOT_MINUTES,
-    waitMinutes: isCompleted ? (slotNumber * 7) % MAX_WAIT_MINUTES : null,
+    waitMinutes: isCompleted ? waitOf(slotNumber) : null,
+    estimatedWaitMinutes: status === 'CANCELLED' ? null : estimateOf(slotNumber),
     rating: isRated ? ratingOf(slotNumber) : null,
   };
 }
@@ -79,6 +90,7 @@ export function allVisits(): DatedVisit[] {
       start: appointment.start,
       durationMinutes: dayjs(appointment.end).diff(appointment.start, 'minute'),
       waitMinutes: null,
+      estimatedWaitMinutes: null,
       rating: rating?.rating ?? null,
     };
   });

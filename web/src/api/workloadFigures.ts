@@ -9,6 +9,8 @@ export interface VisitRecord {
   durationMinutes: number;
   /** SRS 2.6 W_i, or null when the service start was not recorded. */
   waitMinutes: number | null;
+  /** SRS Eq. 4 estimate made at the start of the day, or null when the visit was cancelled. */
+  estimatedWaitMinutes: number | null;
   rating: number | null;
 }
 
@@ -18,6 +20,15 @@ function share(part: number, whole: number): number {
 
 function mean(values: number[]): number | null {
   return values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+/** Visits with both an estimate and a measured wait, as [estimated, measured] pairs. */
+function waitPairs(visits: VisitRecord[]): [number, number][] {
+  return visits.flatMap((visit) =>
+    visit.estimatedWaitMinutes === null || visit.waitMinutes === null
+      ? []
+      : [[visit.estimatedWaitMinutes, visit.waitMinutes] as [number, number]],
+  );
 }
 
 function count(visits: VisitRecord[], status: AppointmentStatus): number {
@@ -31,6 +42,7 @@ export function calculateFigures(
 ): AnalyticsFigures {
   const cancelled = count(visits, 'CANCELLED');
   const noShows = count(visits, 'NO_SHOW');
+  const pairs = waitPairs(visits);
   const bookedMinutes = visits
     .filter((visit) => visit.status !== 'CANCELLED')
     .reduce((sum, visit) => sum + visit.durationMinutes, 0);
@@ -44,5 +56,9 @@ export function calculateFigures(
     meanWaitMinutes: mean(visits.flatMap((visit) => visit.waitMinutes ?? [])),
     occupancy: availableMinutes === 0 ? null : Math.min(1, bookedMinutes / availableMinutes),
     meanRating: mean(visits.flatMap((visit) => visit.rating ?? [])),
+    meanEstimatedWaitMinutes: mean(pairs.map(([estimated]) => estimated)),
+    meanEstimationErrorMinutes: mean(
+      pairs.map(([estimated, measured]) => Math.abs(estimated - measured)),
+    ),
   };
 }

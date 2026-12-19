@@ -15,6 +15,8 @@ const FIGURES: AnalyticsFigures = {
   meanWaitMinutes: 3.6,
   occupancy: 0.42,
   meanRating: 4.74,
+  meanEstimatedWaitMinutes: 5.2,
+  meanEstimationErrorMinutes: 1.6,
 };
 
 describe('FigureGrid (UC-15)', () => {
@@ -30,14 +32,28 @@ describe('FigureGrid (UC-15)', () => {
     expect(screen.getByText('4.7 / 5')).toBeInTheDocument();
   });
 
+  it('compares the estimated wait with the measured wait (SRS Eq. 4)', () => {
+    renderWithTheme(<FigureGrid total={FIGURES} />);
+
+    expect(screen.getByText('5 min')).toBeInTheDocument();
+    expect(screen.getByText('± 2 min')).toBeInTheDocument();
+  });
+
   it('says when a figure could not be measured', () => {
     renderWithTheme(
       <FigureGrid
-        total={{ ...FIGURES, meanWaitMinutes: null, occupancy: null, meanRating: null }}
+        total={{
+          ...FIGURES,
+          meanWaitMinutes: null,
+          occupancy: null,
+          meanRating: null,
+          meanEstimatedWaitMinutes: null,
+          meanEstimationErrorMinutes: null,
+        }}
       />,
     );
 
-    expect(screen.getAllByText('Not measured')).toHaveLength(2);
+    expect(screen.getAllByText('Not measured')).toHaveLength(4);
     expect(screen.getByText('No ratings yet')).toBeInTheDocument();
   });
 });

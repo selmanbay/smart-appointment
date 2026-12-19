@@ -3,7 +3,14 @@ import type { AppointmentStatus } from './types';
 import { calculateFigures, type VisitRecord } from './workloadFigures';
 
 function visit(status: AppointmentStatus, waitMinutes: number | null = null): VisitRecord {
-  return { staffId: 1, status, durationMinutes: 20, waitMinutes, rating: null };
+  return {
+    staffId: 1,
+    status,
+    durationMinutes: 20,
+    waitMinutes,
+    estimatedWaitMinutes: null,
+    rating: null,
+  };
 }
 
 describe('calculateFigures (SRS 2.6, Eq. 2)', () => {
@@ -54,5 +61,19 @@ describe('calculateFigures (SRS 2.6, Eq. 2)', () => {
 
     expect(figures.meanWaitMinutes).toBe(6);
     expect(figures.meanRating).toBe(4.5);
+  });
+
+  it('compares the Eq. 4 estimate with the measured wait of the same visits', () => {
+    const figures = calculateFigures(
+      [
+        { ...visit('COMPLETED', 10), estimatedWaitMinutes: 4 },
+        { ...visit('COMPLETED', 2), estimatedWaitMinutes: 5 },
+        { ...visit('NO_SHOW'), estimatedWaitMinutes: 9 },
+      ],
+      420,
+    );
+
+    expect(figures.meanEstimatedWaitMinutes).toBe(4.5);
+    expect(figures.meanEstimationErrorMinutes).toBe(4.5);
   });
 });

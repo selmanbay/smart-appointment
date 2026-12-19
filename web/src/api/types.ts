@@ -82,6 +82,10 @@ export interface AnalyticsFigures {
   meanWaitMinutes: number | null;
   occupancy: number | null;
   meanRating: number | null;
+  /** SRS Eq. 4 estimate over the appointments whose wait was measured. */
+  meanEstimatedWaitMinutes: number | null;
+  /** Mean absolute difference between that estimate and the measured wait. */
+  meanEstimationErrorMinutes: number | null;
 }
 
 export interface StaffAnalytics extends AnalyticsFigures {
