@@ -67,5 +67,12 @@ function confirmBooking(form: BookingForm, onBooked: () => void): void {
       });
       onBooked();
     },
+    onError: (error) => {
+      notifications.show({
+        color: 'red',
+        title: 'Could not book appointment',
+        message: error.message,
+      });
+    },
   });
 }

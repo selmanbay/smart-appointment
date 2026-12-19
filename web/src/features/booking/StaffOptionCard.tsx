@@ -4,6 +4,11 @@ import { formatMinutes, formatTime } from '../../components/format';
 
 /** One selectable staff member with the facts behind the recommendation (UC-18, UC-19). */
 export function StaffOptionCard({ staff }: Readonly<{ staff: StaffOption }>): React.JSX.Element {
+  const availability =
+    staff.nextFreeTime === '' ? 'No free slots' : `next free ${formatTime(staff.nextFreeTime)}`;
+  const detail = staff.title === '' ? availability : `${staff.title} · ${availability}`;
+  const reason = staff.recommendationReason ?? 'shortest estimated wait';
+
   return (
     <Radio.Card value={String(staff.staffId)} p="md">
       <Group wrap="nowrap" align="flex-start" gap="sm">
@@ -13,7 +18,7 @@ export function StaffOptionCard({ staff }: Readonly<{ staff: StaffOption }>): Re
             <Stack gap={4} flex={1}>
               <Text fw={600}>{staff.fullName}</Text>
               <Text size="sm" c="dimmed">
-                {staff.title} · next free {formatTime(staff.nextFreeTime)}
+                {detail}
               </Text>
             </Stack>
             <Stack gap={0} align="flex-end" w="max-content">
@@ -35,7 +40,7 @@ export function StaffOptionCard({ staff }: Readonly<{ staff: StaffOption }>): Re
           </Group>
           {staff.isRecommended && (
             <Text size="sm" c="accent.7">
-              Recommended: shortest estimated wait
+              Recommended: {reason.toLowerCase()}
             </Text>
           )}
         </Stack>
