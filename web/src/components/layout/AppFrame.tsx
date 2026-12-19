@@ -9,9 +9,15 @@ import {
   useMantineTheme,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconCalendarPlus, IconCalendarTime, IconListCheck } from '@tabler/icons-react';
+import {
+  IconCalendarPlus,
+  IconCalendarTime,
+  IconChartBar,
+  IconListCheck,
+} from '@tabler/icons-react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import type { Role } from '../../api/types';
+import { ROLE_LABEL } from '../session/roleLabels';
 import { useSession } from '../session/SessionContext';
 
 const NAVIGATION: Record<Role, { label: string; path: string; icon: React.JSX.Element }[]> = {
@@ -20,15 +26,10 @@ const NAVIGATION: Record<Role, { label: string; path: string; icon: React.JSX.El
     { label: 'My appointments', path: '/appointments', icon: <IconListCheck size={18} /> },
   ],
   STAFF: [{ label: 'Daily agenda', path: '/agenda', icon: <IconCalendarTime size={18} /> }],
-  ORGANIZATION_OWNER: [],
+  ORGANIZATION_OWNER: [
+    { label: 'Analytics', path: '/analytics', icon: <IconChartBar size={18} /> },
+  ],
   SYSTEM_ADMIN: [],
-};
-
-const ROLE_LABEL: Record<Role, string> = {
-  CUSTOMER: 'Customer',
-  STAFF: 'Staff',
-  ORGANIZATION_OWNER: 'Organization owner',
-  SYSTEM_ADMIN: 'System admin',
 };
 
 export function AppFrame(): React.JSX.Element {

@@ -8,14 +8,17 @@ interface AppointmentCardProps {
   appointment: Appointment;
   onReschedule?: () => void;
   onCancel?: () => void;
+  onRate?: () => void;
 }
 
 export function AppointmentCard({
   appointment,
   onReschedule,
   onCancel,
+  onRate,
 }: Readonly<AppointmentCardProps>): React.JSX.Element {
   const isUpcoming = appointment.status === 'BOOKED';
+  const isCompleted = appointment.status === 'COMPLETED';
   return (
     <Panel>
       <Stack gap="md">
@@ -45,7 +48,32 @@ export function AppointmentCard({
             </Group>
           </Group>
         )}
+        {isCompleted && <FeedbackLine hasFeedback={appointment.hasFeedback} onRate={onRate} />}
       </Stack>
     </Panel>
+  );
+}
+
+/** UC-7: a completed appointment can be rated once. */
+function FeedbackLine({
+  hasFeedback,
+  onRate,
+}: Readonly<{ hasFeedback: boolean; onRate?: () => void }>): React.JSX.Element {
+  if (hasFeedback) {
+    return (
+      <Text size="sm" c="dimmed">
+        You rated this appointment.
+      </Text>
+    );
+  }
+  return (
+    <Group justify="space-between">
+      <Text size="sm" c="dimmed">
+        How was your appointment?
+      </Text>
+      <Button variant="default" onClick={onRate}>
+        Rate appointment
+      </Button>
+    </Group>
   );
 }

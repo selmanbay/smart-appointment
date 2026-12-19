@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { AppFrame } from '../components/layout/AppFrame';
 import { RequireRole } from '../components/session/RequireRole';
+import { AnalyticsPage } from '../features/analytics/AnalyticsPage';
 import { SignInPage } from '../features/auth/SignInPage';
 import { BookAppointmentPage } from '../features/booking/BookAppointmentPage';
 import { MyAppointmentsPage } from '../features/my-appointments/MyAppointmentsPage';
@@ -33,6 +34,14 @@ export const router = createBrowserRouter([
         element: (
           <RequireRole role="STAFF">
             <StaffAgendaPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'analytics',
+        element: (
+          <RequireRole role="ORGANIZATION_OWNER">
+            <AnalyticsPage />
           </RequireRole>
         ),
       },

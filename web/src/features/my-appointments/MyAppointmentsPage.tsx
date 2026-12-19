@@ -8,15 +8,19 @@ import type { Appointment } from '../../api/types';
 import { Page } from '../../components/layout/Page';
 import { useSession } from '../../components/session/SessionContext';
 import { AppointmentCard } from './AppointmentCard';
+import { FeedbackForm } from './FeedbackForm';
+import { useRateAppointment } from './useRateAppointment';
 
 function AppointmentList({
   appointments,
   emptyText,
   onCancel,
+  onRate,
 }: Readonly<{
   appointments: Appointment[];
   emptyText: string;
   onCancel?: (appointment: Appointment) => void;
+  onRate?: (appointment: Appointment) => void;
 }>): React.JSX.Element {
   const navigate = useNavigate();
   if (appointments.length === 0) {
@@ -32,9 +36,33 @@ function AppointmentList({
             void navigate('/book');
           }}
           onCancel={() => onCancel?.(appointment)}
+          onRate={() => onRate?.(appointment)}
         />
       ))}
     </Stack>
+  );
+}
+
+/** Past appointments, where a completed one can be rated once (UC-7). */
+function PastAppointments({
+  appointments,
+}: Readonly<{ appointments: Appointment[] }>): React.JSX.Element {
+  const rate = useRateAppointment();
+  return (
+    <>
+      <AppointmentList
+        appointments={appointments}
+        emptyText="No past appointments yet."
+        onRate={rate.open}
+      />
+      <FeedbackForm
+        key={rate.target?.appointmentId ?? 'closed'}
+        appointment={rate.target}
+        isSaving={rate.isSaving}
+        onSubmit={rate.submit}
+        onClose={rate.close}
+      />
+    </>
   );
 }
 
@@ -80,7 +108,7 @@ export function MyAppointmentsPage(): React.JSX.Element {
           />
         </Tabs.Panel>
         <Tabs.Panel value="past">
-          <AppointmentList appointments={past} emptyText="No past appointments yet." />
+          <PastAppointments appointments={past} />
         </Tabs.Panel>
       </Tabs>
     </Page>
