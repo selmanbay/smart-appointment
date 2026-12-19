@@ -3,8 +3,9 @@ import type { Account } from '../../api/types';
 
 export interface Session {
   account: Account | null;
+  isLoading: boolean;
   signIn: (account: Account) => void;
-  signOut: () => void;
+  signOut: () => Promise<void>;
 }
 
 export const SessionContext = createContext<Session | null>(null);
