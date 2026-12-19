@@ -89,7 +89,8 @@ smart-appointment/
 ├── scripts/
 │   ├── setup.sh                     run once after clone: git hooks + .env
 │   ├── check-ai-attribution.sh      used by the commit hook and CI
-│   └── check-english.sh             used by CI
+│   ├── check-english.sh             used by CI
+│   └── queueing/                    Eq. 5 (Erlang C) and the SimPy simulation of SRS 2.6, pytest  [built]
 │
 ├── .github/
 │   ├── workflows/                   ci.yml (lint, test, build), security.yml (CodeQL, dependency review),
@@ -144,6 +145,7 @@ Find your task, then work only in the listed places.
 | Shared UI component | `web/src/components/` | ADR-0001 | lint, Vitest | platform |
 | Android screen | `android/app/src/main/.../<feature>/` | android/README.md | `./gradlew assembleDebug` | feature file |
 | Load test | `backend/load-tests/` | SRS 2.4 | k6 run | platform |
+| Queueing model or simulation | `scripts/queueing/` | SRS 2.6, Eq. 5 | pytest (see its README) | estimation |
 | CI, Docker, repo rules | `.github/`, `docker-compose.yml`, `scripts/` | CONTRIBUTING | CI on the PR | platform |
 | A decision that is hard to reverse | `docs/decisions/NNNN-*.md` (status `Proposed`) | decisions/README.md | human review | feature file |
 
@@ -160,6 +162,7 @@ Each app owns its tests (ADR-0009). Test folders mirror code folders.
 | Integration | full app + real PostgreSQL | `<Name>IT.java`, `@Import(TestcontainersConfiguration.class)` | Testcontainers (skipped without Docker) |
 | Architecture | boundaries, layering, no field injection | `ArchitectureTest.java` | ArchUnit |
 | Load | SRS P1, P2 | `backend/load-tests/` | k6 |
+| Queueing models | SRS 2.6, Eq. 5 | `scripts/queueing/test_*.py` | pytest |
 
 ```bash
 cd backend

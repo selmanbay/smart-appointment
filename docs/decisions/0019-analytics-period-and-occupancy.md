@@ -29,6 +29,11 @@ contract also caps occupancy at 1.
 - `meanWaitMinutes`, `occupancy` and `meanRating` are `null` when there is nothing to measure them
   from. A period is at most 366 days.
 - Only the organization's owner reads analytics and feedback (403 otherwise).
+- Estimate accuracy replays Eq. 4 over each staff member's day as it was known at opening time:
+  every appointment that was not cancelled is in the queue (no-shows were not known yet), `F_0` is
+  the day's first working period. Each appointment's duration is the service's **current** learned
+  duration, since earlier values are not stored. The error is the mean absolute difference between
+  that estimate and the measured wait, over appointments whose service start was recorded.
 
 ## Consequences
 

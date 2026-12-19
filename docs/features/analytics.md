@@ -17,9 +17,16 @@ Testing
 ## Open questions
 
 - [ ] Should the system admin also read an organization's analytics? Now only its owner can (team).
-- [ ] Accept ADR-0019 (period and occupancy rules) (team).
+- [ ] Accept ADR-0019 (period, occupancy and estimate accuracy rules) (team).
+- [ ] Should pytest for `scripts/queueing/` run in CI? (team)
 
 ## Log
+
+### 2026-12-19 · zanyar · api
+
+- **Done:** `AnalyticsFigures` gains two nullable fields, `meanEstimatedWaitMinutes` and `meanEstimationErrorMinutes` (additive; no field removed). Backend, web types and the owner screen follow.
+- **State / next:** AGENT_RULES asks for contract changes in a separate PR first; this one went in the same PR as its implementation. Rule for the replay in ADR-0019.
+- **Refs:** UC-15, SRS Eq. 4, milestone 6
 
 ### 2026-12-19 · zanyar · web
 

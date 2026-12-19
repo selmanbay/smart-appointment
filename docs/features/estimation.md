@@ -22,6 +22,13 @@ In progress
 
 ## Log
 
+### 2026-12-19 · zanyar · backend
+
+- **Done:** Estimate accuracy for milestone 6: analytics replays Eq. 4 over each past day as it was known at opening time and reports the mean estimated wait and its mean absolute error against the measured wait, in total and per staff member (owner screen: "Estimated wait", "Estimate error"). `scripts/queueing/` adds Eq. 5 (Erlang C, reproduces the SRS 22.4 ms and 26.7 ms) and the SimPy simulation of SRS Figure 9 with its M/M/1 check (1.7 % off), both under pytest.
+- **Why:** SRS 2.6 promises to compare model results with measured data; the simulation code was not in the repository.
+- **State / next:** The replay uses each service's current learned duration (earlier values are not stored, ADR-0019). The SRS does not state the simulation's service-time distribution; a coefficient of variation of 0.4 reproduces Figure 9 (exponential times give 21.8 min instead of 6.5). pytest is not in CI yet.
+- **Refs:** SRS 2.6, Eq. 4, Eq. 5, ADR-0019, `scripts/queueing/README.md`
+
 ### 2026-11-26 · yusuf · backend
 
 - **Done:** Eq. 3 is now applied on every completion (B10): `CatalogService.recordServiceDuration` locks the service row, computes the new learned duration from `service_end_at - service_start_at` with `LearnedDuration.next` and stores it in the same transaction as the COMPLETED status. The lock keeps two completions of the same service from overwriting each other.
