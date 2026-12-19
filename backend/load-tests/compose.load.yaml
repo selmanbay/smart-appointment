@@ -1,0 +1,10 @@
+# Caps the stack at the server size of SRS P1: 2 vCPUs and 4 GB RAM shared by the backend and
+# PostgreSQL. Use on top of the main file from the repository root:
+#   docker compose -f docker-compose.yml -f backend/load-tests/compose.load.yaml up -d --build
+services:
+  backend:
+    cpus: 1.5
+    mem_limit: 3g
+  db:
+    cpus: 0.5
+    mem_limit: 1g
