@@ -13,6 +13,7 @@ const BOOKED: Appointment = {
   end: '2026-11-23T10:30:00.000Z',
   status: 'BOOKED',
   estimatedWaitMinutes: 5,
+  hasFeedback: false,
 };
 
 describe('AppointmentDetail (UC-8)', () => {

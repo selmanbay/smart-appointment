@@ -1,6 +1,8 @@
 package com.smartappointment.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,6 +15,7 @@ import com.smartappointment.auth.UserRole;
 import com.smartappointment.auth.dto.AccountResponse;
 import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
@@ -42,6 +45,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class NotificationIT {
 
   private static final ZoneId ISTANBUL = ZoneId.of("Europe/Istanbul");
+  // E-mails are sent after the request answers (AsyncConfig); SRS P3 allows 30 s.
+  private static final Duration NOTICE_WAIT = Duration.ofSeconds(10);
 
   @Autowired private MockMvc mockMvc;
   @Autowired private JdbcTemplate jdbcTemplate;
@@ -58,7 +63,8 @@ class NotificationIT {
     assertThat(booked.getStatus()).isEqualTo(201);
     long appointmentId = idOf(booked);
     assertThat(appointmentStatus(appointmentId)).isEqualTo("BOOKED");
-    Map<String, Object> notification = onlyNotificationOf(appointmentId);
+    Map<String, Object> notification =
+        await().atMost(NOTICE_WAIT).until(() -> notificationsOf(appointmentId), hasSize(1)).get(0);
     assertThat(notification)
         .containsEntry("type", "CONFIRMATION")
         .containsEntry("channel", "EMAIL")
@@ -83,9 +89,7 @@ class NotificationIT {
 
     assertThat(cancelled.getStatus()).isEqualTo(200);
     List<Map<String, Object>> notifications =
-        jdbcTemplate.queryForList(
-            "SELECT type, status, sent_at FROM notification WHERE appt_id = ? ORDER BY notif_id",
-            appointmentId);
+        await().atMost(NOTICE_WAIT).until(() -> notificationsOf(appointmentId), hasSize(2));
     assertThat(notifications)
         .extracting(row -> row.get("type"))
         .containsExactly("CONFIRMATION", "CANCELLATION");
@@ -122,10 +126,10 @@ class NotificationIT {
     return starts.get(starts.size() - 1 - index);
   }
 
-  private Map<String, Object> onlyNotificationOf(long appointmentId) {
-    return jdbcTemplate.queryForMap(
+  private List<Map<String, Object>> notificationsOf(long appointmentId) {
+    return jdbcTemplate.queryForList(
         "SELECT type, channel, status, sent_at, provider_response FROM notification"
-            + " WHERE appt_id = ?",
+            + " WHERE appt_id = ? ORDER BY notif_id",
         appointmentId);
   }
 

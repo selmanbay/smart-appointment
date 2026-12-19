@@ -17,11 +17,17 @@ In progress
 ## Open questions
 
 - [x] Is UC-13 (logo, terminology) part of the MVP? No (ADR-0012).
-- [ ] Does `getOrganization` need `ownerName` populated? Returns `null` for now; computing it needs
+- [ ] Does `getOrganization` need `ownerName` populated? The admin list and the create / update responses fill it in now; the public profile still returns `null`. Returns `null` for now; computing it needs
   owner data from `auth` and the admin-facing operations that would use it are out of MVP scope
   (ADR-0012).
 
 ## Log
+
+### 2026-12-19 · zanyar · backend
+
+- **Done:** `GET /organizations` (admin, search by name or owner, paged), `POST /organizations` (admin; creates the owner account) and `PATCH /organizations/{id}` (owner edits the profile; only the admin changes the owner or `isActive`).
+- **State / next:** Verified by `OrganizationSetupIT` and live. Invalid time zones give 400.
+- **Refs:** ADR-0020, UC-13, UC-16
 
 ### 2026-11-22 · yusuf · backend
 

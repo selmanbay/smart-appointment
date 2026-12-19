@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.smartappointment.auth.AccessTokenCookies;
 import com.smartappointment.auth.AuthController;
 import com.smartappointment.auth.AuthService;
+import com.smartappointment.auth.RegistrationService;
 import com.smartappointment.common.config.CorsProperties;
 import com.smartappointment.common.config.JwtProperties;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ class SecurityConfigTest {
   private static final String WEB_ORIGIN = "http://localhost:5173";
 
   @MockitoBean private AuthService authService;
+  @MockitoBean private RegistrationService registrationService;
 
   @Test
   void rejectsUnauthenticatedApiRequests(@Autowired MockMvc mockMvc) throws Exception {

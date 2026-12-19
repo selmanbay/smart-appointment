@@ -20,6 +20,13 @@ In progress
 
 ## Log
 
+### 2026-12-19 · zanyar · backend
+
+- **Done:** `PUT /services/{id}/rule` (owner, upsert). Working hours and schedule change requests are validated and stored here; the conflict check and approval run in booking (ADR-0020).
+- **Why:** UC-10 is in the contract, so it was implemented even though ADR-0012 left it out of the MVP.
+- **State / next:** Verified by `WorkingHoursRulesTest`, `ScheduleChangeIT` and `OrganizationSetupIT`.
+- **Refs:** ADR-0020, UC-9, UC-10, UC-12
+
 ### 2026-11-26 · yusuf · backend
 
 - **Done:** `ScheduleLookupService.findWorkingHours(staffId, dayOfWeek)` gives the agenda (B11) that day's working hours in the contract's `HH:mm` shape; the mapping is shared with `getWorkingHours`.

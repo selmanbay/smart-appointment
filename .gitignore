@@ -42,3 +42,7 @@ coverage/
 
 # Personal agent settings (shared settings are in .claude/settings.json)
 .claude/settings.local.json
+
+# Python (scripts/queueing)
+__pycache__/
+.pytest_cache/

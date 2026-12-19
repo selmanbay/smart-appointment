@@ -2,12 +2,13 @@ import { Button, Center, Paper, Stack, Text, Title } from '@mantine/core';
 import { useNavigate } from 'react-router';
 import { DEMO_ACCOUNTS } from '../../api/mockStore';
 import type { Account } from '../../api/types';
+import { ROLE_LABEL } from '../../components/session/roleLabels';
 import { useSession } from '../../components/session/SessionContext';
 
 const HOME_BY_ROLE: Record<Account['role'], string> = {
   CUSTOMER: '/book',
   STAFF: '/agenda',
-  ORGANIZATION_OWNER: '/sign-in',
+  ORGANIZATION_OWNER: '/analytics',
   SYSTEM_ADMIN: '/sign-in',
 };
 
@@ -41,7 +42,7 @@ export function SignInPage(): React.JSX.Element {
                 }}
                 rightSection={
                   <Text size="sm" c="dimmed">
-                    {account.role === 'CUSTOMER' ? 'Customer' : 'Staff'}
+                    {ROLE_LABEL[account.role]}
                   </Text>
                 }
               >

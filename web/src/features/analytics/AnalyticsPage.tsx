@@ -1,0 +1,55 @@
+import { SegmentedControl, Text } from '@mantine/core';
+import { useQuery } from '@tanstack/react-query';
+import dayjs from 'dayjs';
+import { useState } from 'react';
+import { getAnalytics } from '../../api/analyticsApi';
+import { formatDay } from '../../components/format';
+import { Page } from '../../components/layout/Page';
+import { Section } from '../../components/layout/Section';
+import { FigureGrid } from './FigureGrid';
+import { RecentFeedback } from './RecentFeedback';
+import { StaffWorkloadTable } from './StaffWorkloadTable';
+
+const PERIODS = [
+  { label: 'Last 7 days', value: '7' },
+  { label: 'Last 14 days', value: '14' },
+  { label: 'Last 30 days', value: '30' },
+];
+
+/** UC-15 (F10): workload, waiting time, cancellations, no-shows and ratings for a period. */
+export function AnalyticsPage(): React.JSX.Element {
+  const [days, setDays] = useState('14');
+  const to = dayjs().format('YYYY-MM-DD');
+  const from = dayjs()
+    .subtract(Number(days) - 1, 'day')
+    .format('YYYY-MM-DD');
+  const analytics = useQuery({
+    queryKey: ['analytics', from, to],
+    queryFn: () => getAnalytics(from, to),
+  });
+
+  return (
+    <Page
+      title="Analytics"
+      subtitle={`${formatDay(from)} – ${formatDay(to)}`}
+      actions={
+        <SegmentedControl data={PERIODS} value={days} onChange={setDays} aria-label="Period" />
+      }
+    >
+      {analytics.isError && (
+        <Text c="red">The figures could not be loaded. Try again in a moment.</Text>
+      )}
+      {analytics.data !== undefined && (
+        <>
+          <FigureGrid total={analytics.data.total} />
+          <Section title="Staff workload" aside="Occupancy is the booked share of working time">
+            <StaffWorkloadTable staff={analytics.data.byStaff} />
+          </Section>
+        </>
+      )}
+      <Section title="Recent feedback">
+        <RecentFeedback />
+      </Section>
+    </Page>
+  );
+}

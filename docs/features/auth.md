@@ -17,9 +17,16 @@ In progress
 ## Open questions
 
 - [x] Token lifetime: is a refresh token needed? No for the MVP: 8-hour access token, configurable with `JWT_LIFETIME` (ADR-0015).
-- [ ] Are Staff and Owner accounts created by sign-up or by invitation? Proposed: created by the owner or admin; seed data for the MVP.
+- [x] Are Staff and Owner accounts created by sign-up or by invitation? By invitation: the owner or admin creates them and a temporary password is e-mailed (ADR-0020, Proposed).
+- [ ] Invited users keep the temporary password: add a change-password endpoint to the contract? (Selman)
 
 ## Log
+
+### 2026-12-19 · zanyar · backend
+
+- **Done:** `POST /auth/register` creates a customer and signs them in (201, cookie); `PUT /me/device-token` stores the FCM token. Owner and staff accounts are created by invitation with a mailed temporary password (ADR-0020).
+- **State / next:** Verified by unit tests, `OrganizationSetupIT` (owner signs in with the mailed password) and live against `make up` + Mailpit. No change-password endpoint yet.
+- **Refs:** ADR-0020, UC-1, UC-16
 
 ### 2026-11-26 · yusuf · backend
 

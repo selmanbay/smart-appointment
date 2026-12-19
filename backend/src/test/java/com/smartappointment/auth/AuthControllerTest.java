@@ -45,6 +45,7 @@ class AuthControllerTest {
   @Autowired private MockMvc mockMvc;
   @MockitoBean private AuthService authService;
   @MockitoBean private AccountService accountService;
+  @MockitoBean private RegistrationService registrationService;
 
   @Test
   void loginReturnsTheTokenAndSetsAnHttpOnlyStrictCookie() throws Exception {

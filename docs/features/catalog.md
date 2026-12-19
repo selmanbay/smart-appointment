@@ -16,9 +16,15 @@ In progress
 
 ## Open questions
 
-- None
+- [ ] Deactivating a staff member or lowering their capacity keeps their booked appointments. Should it be refused, or cancel them like an approved schedule change? (Selman)
 
 ## Log
+
+### 2026-12-19 · zanyar · backend
+
+- **Done:** Owner endpoints for services (`POST /organizations/{id}/services`, `PATCH /services/{id}`) and staff (`GET`/`POST /organizations/{id}/staff`, `PATCH /staff/{id}`, `PUT /staff/{id}/services`). A new staff member gets an invited account.
+- **State / next:** Verified by `OrganizationSetupIT`. Deactivating a staff member or lowering capacity does not touch existing bookings.
+- **Refs:** ADR-0020, UC-11, UC-12
 
 ### 2026-11-26 · yusuf · backend
 

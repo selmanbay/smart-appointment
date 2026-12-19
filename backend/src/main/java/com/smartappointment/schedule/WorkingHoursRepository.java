@@ -9,4 +9,6 @@ public interface WorkingHoursRepository extends JpaRepository<WorkingHours, Long
   List<WorkingHours> findByStaffIdOrderByDayOfWeek(Long staffId);
 
   List<WorkingHours> findByStaffIdAndDayOfWeekOrderByStartTime(Long staffId, short dayOfWeek);
+
+  void deleteByStaffId(Long staffId);
 }

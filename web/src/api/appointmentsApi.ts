@@ -71,6 +71,7 @@ export async function bookAppointment(request: BookingRequest): Promise<Appointm
       .toISOString(),
     status: 'BOOKED',
     estimatedWaitMinutes: staff?.estimatedWaitMinutes ?? 0,
+    hasFeedback: false,
   };
   APPOINTMENTS.push(created);
   return Promise.resolve(created);

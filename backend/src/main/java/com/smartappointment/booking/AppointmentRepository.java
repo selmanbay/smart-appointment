@@ -25,6 +25,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
       @Param("from") Instant from,
       @Param("until") Instant until);
 
+  /** UC-9, UC-10: a staff member's appointments in the given statuses that have not ended. */
+  List<Appointment> findByStaffIdAndStatusInAndEndTimeAfterOrderByStartTime(
+      Long staffId, Collection<AppointmentStatus> statuses, Instant now);
+
   /** SELECT ... FOR UPDATE: a cancel and a reschedule of the same appointment run one at a time. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select a from Appointment a where a.appointmentId = :appointmentId")
@@ -32,6 +36,19 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
   long countByCustomerIdAndServiceIdAndStatusIn(
       Long customerId, Long serviceId, Collection<AppointmentStatus> statuses);
+
+  /**
+   * F10: every appointment of the organization whose scheduled start is in [from, until), whatever
+   * its status. The service is joined by entity name, so booking reads no catalog repository.
+   */
+  @Query(
+      "select a from Appointment a join Service sv on sv.serviceId = a.serviceId"
+          + " where sv.organizationId = :organizationId"
+          + " and a.startTime >= :from and a.startTime < :until order by a.startTime")
+  List<Appointment> findStartingBetween(
+      @Param("organizationId") Long organizationId,
+      @Param("from") Instant from,
+      @Param("until") Instant until);
 
   /** UC-6 upcoming: still active and not yet ended, nearest first. */
   @Query(

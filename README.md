@@ -35,7 +35,7 @@ Each app owns its code, tests and build files (ADR-0009).
 
 ## Getting started
 
-You need Git and Docker Desktop (or OrbStack). Android work also needs Android Studio.
+You need Git and Docker Desktop (or OrbStack, or Colima: `brew install colima docker docker-compose && colima start`). Android work also needs Android Studio.
 
 ```bash
 git clone git@github.com:selmanbay/smart-appointment.git

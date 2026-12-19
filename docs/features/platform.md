@@ -21,6 +21,17 @@ In progress
 
 ## Log
 
+### 2026-12-19 · zanyar · backend
+
+- **Done:** k6 load tests for SRS P1 and P2 in `backend/load-tests/`: 500 concurrent customers (think time from Little's law) and a same-slot booking race, on a stack capped at 2 CPUs and 4 GB.
+- **State / next:** Warm run: reads p95 69 ms, writes p95 135 ms, 61 requests/s, 0 % errors, capacity never exceeded; Eq. 5 predicts the measured means within their order. The first run found a connection-pool deadlock in the e-mail listener (fixed, see notification log). A cold JVM still misses P1 in its first minutes. Not in CI (manual, before releases, ADR-0008).
+- **Refs:** SRS P1, P2, Eq. 5, `backend/load-tests/README.md`
+
+### 2026-12-19 · zanyar · infra
+
+- **Done:** Ran the full stack (`docker compose up --build`: db, mailpit, backend, web) on an Intel Mac with macOS 15 using Colima instead of Docker Desktop. All four services start, `/actuator/health` returns `UP`, protected routes return 401 without a session, and the web prototype at `http://localhost:5173` signs in with a demo account and shows the booking screen.
+- **State / next:** Opened `develop/zanyar`. The web app still runs on mock data; next is picking a feature to own.
+
 ### 2026-11-26 · yusuf · backend
 
 - **Done:** `common.web.PageMetadata` is the shared paging block of list responses (contract `PageInfo`: page, size, totalElements, totalPages). Named `PageMetadata` because the naming rule bans an `Info` suffix; the JSON shape matches the contract.

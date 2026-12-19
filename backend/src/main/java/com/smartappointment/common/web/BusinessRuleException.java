@@ -1,5 +1,7 @@
 package com.smartappointment.common.web;
 
+import java.util.Map;
+
 /**
  * Thrown by services when a request breaks a business rule (capacity full, outside working hours,
  * past the cancellation deadline); mapped to 409. A {@code code} tells clients which rule failed,
@@ -26,5 +28,10 @@ public class BusinessRuleException extends RuntimeException {
 
   public String getTitle() {
     return title;
+  }
+
+  /** Extra members of the problem body, for example the conflicting appointments of a change. */
+  public Map<String, Object> getProperties() {
+    return Map.of();
   }
 }

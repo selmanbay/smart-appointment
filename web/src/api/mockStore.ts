@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import type { Account, Appointment, Service, StaffOption } from './types';
+import type { Account, Appointment, Feedback, Service, StaffOption } from './types';
 import { firstWorkingDay } from './workingDays';
 
 // In-memory sample data used until the backend endpoints exist (ADR-0012).
@@ -10,6 +10,12 @@ const ORGANIZATION = 'Northbridge University · Student Services';
 export const DEMO_ACCOUNTS: Account[] = [
   { userId: 1, fullName: 'Alex Morgan', role: 'CUSTOMER', organizationName: ORGANIZATION },
   { userId: 2, fullName: 'Maya Chen', role: 'STAFF', organizationName: ORGANIZATION },
+  {
+    userId: 3,
+    fullName: 'Hannah Reid',
+    role: 'ORGANIZATION_OWNER',
+    organizationName: ORGANIZATION,
+  },
 ];
 
 export const SERVICES: Service[] = [
@@ -67,6 +73,7 @@ function appointment(
     end: start.add(30, 'minute').toISOString(),
     status,
     estimatedWaitMinutes: status === 'BOOKED' ? 5 : 0,
+    hasFeedback: false,
   };
 }
 
@@ -79,3 +86,6 @@ export const APPOINTMENTS: Appointment[] = [
   appointment(106, 'Alex Morgan', today(9, 30).add(3, 'day'), 'BOOKED'),
   appointment(107, 'Alex Morgan', today(14, 0).subtract(6, 'day'), 'COMPLETED'),
 ];
+
+/** Ratings customers have given (UC-7); the owner reads them on the analytics screen. */
+export const FEEDBACK: Feedback[] = [];
