@@ -1502,6 +1502,17 @@ components:
           maximum: 1
           description: SRS Eq. 2.
         meanRating: { type: [number, 'null'] }
+        meanEstimatedWaitMinutes:
+          type: [number, 'null']
+          description: >-
+            Mean SRS Eq. 4 estimate, replayed from the start of each day, over the appointments
+            whose wait was measured; null when there are none.
+        meanEstimationErrorMinutes:
+          type: [number, 'null']
+          minimum: 0
+          description: >-
+            Mean absolute difference between the Eq. 4 estimate and the measured wait of the same
+            appointments; null when there are none.
     Analytics:
       type: object
       required: [from, to, total, byStaff]
