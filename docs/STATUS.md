@@ -2,7 +2,7 @@
 
 The current state of the project. Read [`PROJECT_MAP.md`](PROJECT_MAP.md) first for the structure and commands. Update rules: [`guides/LOGGING.md`](guides/LOGGING.md) section 3.
 
-Last updated: 2026-11-26
+Last updated: 2026-12-19
 
 ## Summary
 
@@ -43,7 +43,7 @@ MVP scope: ADR-0012 (UC-3 book, UC-4 reschedule / UC-5 cancel, UC-8 service stat
 | Yusuf | Backend MVP tasks in order. B1 (entities, repositories), B2 (demo data), B3 (JWT sign-in), B4 (catalog reads), B5 (estimation), B6 (free slots), B7 (recommendation), B8 (booking), B9 (reschedule / cancel), B10 (status), B11 (agenda, my appointments) and B12 (e-mail) are done; next: try the stack with `make up` and support the web switch from mock data | [`handoff/2026-11-22-backend-mvp.md`](handoff/2026-11-22-backend-mvp.md) |
 | Selman | Web: generate API types from the contract, switch screens to the API as endpoints land, cancel confirmation and reschedule flow | `web/` |
 | Selman | SDD: diagram sources and work history drafted in `docs/sdd/`; fill in hours and export the diagrams | `docs/sdd/` |
-| Team | Work split in CONTRIBUTING section 1 and CODEOWNERS; Barış Alkan and Zanyar Erkozan open `develop/<name>` | |
+| Team | Work split in CONTRIBUTING section 1 and CODEOWNERS; Barış Alkan opens `develop/baris`; Zanyar Erkozan opened `develop/zanyar` and ran the full stack locally (2026-12-19) | |
 
 ## Blockers
 

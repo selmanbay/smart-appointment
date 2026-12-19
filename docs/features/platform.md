@@ -21,6 +21,11 @@ In progress
 
 ## Log
 
+### 2026-12-19 · zanyar · infra
+
+- **Done:** Ran the full stack (`docker compose up --build`: db, mailpit, backend, web) on an Intel Mac with macOS 15 using Colima instead of Docker Desktop. All four services start, `/actuator/health` returns `UP`, protected routes return 401 without a session, and the web prototype at `http://localhost:5173` signs in with a demo account and shows the booking screen.
+- **State / next:** Opened `develop/zanyar`. The web app still runs on mock data; next is picking a feature to own.
+
 ### 2026-11-26 · yusuf · backend
 
 - **Done:** `common.web.PageMetadata` is the shared paging block of list responses (contract `PageInfo`: page, size, totalElements, totalPages). Named `PageMetadata` because the naming rule bans an `Info` suffix; the JSON shape matches the contract.
