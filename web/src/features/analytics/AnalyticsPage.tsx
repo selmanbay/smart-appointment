@@ -3,9 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { getAnalytics } from '../../api/analyticsApi';
+import { DEFAULT_ORGANIZATION_ID } from '../../api/httpClient';
 import { formatDay } from '../../components/format';
 import { Page } from '../../components/layout/Page';
 import { Section } from '../../components/layout/Section';
+import { useSession } from '../../components/session/SessionContext';
 import { FigureGrid } from './FigureGrid';
 import { RecentFeedback } from './RecentFeedback';
 import { StaffWorkloadTable } from './StaffWorkloadTable';
@@ -18,14 +20,16 @@ const PERIODS = [
 
 /** UC-15 (F10): workload, waiting time, cancellations, no-shows and ratings for a period. */
 export function AnalyticsPage(): React.JSX.Element {
+  const { account } = useSession();
+  const organizationId = account?.organizationId ?? DEFAULT_ORGANIZATION_ID;
   const [days, setDays] = useState('14');
   const to = dayjs().format('YYYY-MM-DD');
   const from = dayjs()
     .subtract(Number(days) - 1, 'day')
     .format('YYYY-MM-DD');
   const analytics = useQuery({
-    queryKey: ['analytics', from, to],
-    queryFn: () => getAnalytics(from, to),
+    queryKey: ['analytics', organizationId, from, to],
+    queryFn: () => getAnalytics(from, to, organizationId),
   });
 
   return (
@@ -48,7 +52,7 @@ export function AnalyticsPage(): React.JSX.Element {
         </>
       )}
       <Section title="Recent feedback">
-        <RecentFeedback />
+        <RecentFeedback organizationId={organizationId} />
       </Section>
     </Page>
   );
