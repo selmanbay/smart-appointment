@@ -8,7 +8,7 @@
 | Use cases | — |
 | Backend | `backend/src/main/java/com/smartappointment/common/` |
 | Web | `web/src/app/`, `web/src/api/`, `web/src/components/` |
-| Android | — |
+| Android | `web/capacitor.config.ts`, `web/android/` (demo shell, ADR-0021) |
 
 ## Status
 
@@ -18,8 +18,15 @@ In progress
 
 - [ ] When are the backend and web Dockerfiles added to docker-compose?
 - [ ] Which coverage threshold do we start with once core features exist?
+- [ ] Should the web client show times in the organization's time zone instead of the device's? (2026-12-20 log)
 
 ## Log
+
+### 2026-12-20 · baris · android
+
+- **Done:** Demo APK that wraps the web client in Capacitor 9.2.0 (ADR-0021, Proposed): `web/capacitor.config.ts`, the generated native project `web/android/` (compileSdk 37, minSdk 26) and pinned `@capacitor/core`, `@capacitor/android` and `@capacitor/cli`. `web/android/` is excluded from ESLint, Prettier and the web Docker context; `.env.example` allows the `http://localhost` origin. On a `Medium_Phone_API_36.1` emulator with `adb reverse tcp:8080 tcp:8080` and `docker compose up`, Alex signed in with the cookie, booked academic advising with Maya (POST with the XSRF token), saw it under My appointments, and Mailpit received the confirmation e-mail. `npm run lint`, `format:check`, `typecheck`, `test` (27 tests) and `build` pass.
+- **State / next:** The web client formats times in the device time zone, not the organization's: on an emulator in GMT, Europe/Istanbul 09:00 shows as 06:00, so the demo device must use Europe/Istanbul. Installing Capacitor also moved two dev-only transitive packages in the lockfile (`minimatch` 11.0.9 → 11.0.19, `@isaacs/nonrecursive-glob-match` 1.1.0 → 1.1.9). Not tested: a physical device, a release build.
+- **Refs:** ADR-0005, ADR-0015, ADR-0021, `android/README.md`
 
 ### 2026-12-19 · zanyar · backend
 

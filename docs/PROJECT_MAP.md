@@ -56,6 +56,7 @@ smart-appointment/
 │   ├── Dockerfile, nginx.conf       static build served by unprivileged nginx
 │   ├── .prettierrc.json             formatting
 │   ├── e2e/                         Playwright flows                                  [empty]
+│   ├── capacitor.config.ts, android/   demo APK shell, generated native project (ADR-0021)
 │   └── src/
 │       ├── app/                     App root, routes, theme.ts (all visual values)
 │       ├── api/                     API client (fetch + CSRF + RFC 7807) and domain types
@@ -192,6 +193,8 @@ npm run build
 ```
 
 ### Android (after the MVP)
+
+The demo APK is built from `web/android/` instead; see `android/README.md` (ADR-0021).
 
 ```bash
 cd android

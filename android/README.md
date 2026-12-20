@@ -2,6 +2,30 @@
 
 Kotlin customer app. Planned for after the web MVP (ADR-0005). No code yet.
 
+## Demo APK (Capacitor shell, ADR-0021)
+
+Until the native app exists, the demo APK wraps the web client. Its native project is
+`web/android/`, not this folder. It needs Node 24 or later, Android SDK Platform 37 and
+`ANDROID_HOME` pointing at the SDK.
+
+```bash
+cd web
+npm ci
+npm run build
+npx cap sync android
+cd android
+./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
+```
+
+Start the stack (`make up`) with `http://localhost` in `CORS_ALLOWED_ORIGINS`, then on the emulator:
+
+```bash
+adb reverse tcp:8080 tcp:8080   # again after every emulator start
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Set the emulator to the organization's time zone; the app shows times in the device time zone.
+
 ## Planned stack
 
 - Kotlin 2.x, Jetpack Compose, Gradle wrapper + `gradle/libs.versions.toml`
