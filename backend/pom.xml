@@ -25,6 +25,10 @@
     <spotless-maven-plugin.version>3.11.0</spotless-maven-plugin.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     <springdoc.version>3.2.1</springdoc.version>
+    <!-- Minimum coverage for `verify` (jacoco:check). Measured 2026-12-20: 94% lines and 79%
+         branches with Docker, 94% and 79% without (integration tests skipped). -->
+    <coverage.line.minimum>0.90</coverage.line.minimum>
+    <coverage.branch.minimum>0.75</coverage.branch.minimum>
   </properties>
 
   <dependencies>
@@ -257,7 +261,8 @@
         </executions>
       </plugin>
 
-      <!-- Coverage report in target/site/jacoco. A minimum threshold is added once core features exist. -->
+      <!-- Coverage report in target/site/jacoco (unit and integration tests together), and a
+           minimum that fails `verify` when coverage drops below coverage.*.minimum. -->
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
@@ -274,6 +279,32 @@
             <goals>
               <goal>report</goal>
             </goals>
+          </execution>
+          <execution>
+            <id>check</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${coverage.line.minimum}</minimum>
+                    </limit>
+                    <limit>
+                      <counter>BRANCH</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${coverage.branch.minimum}</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
           </execution>
         </executions>
       </plugin>
