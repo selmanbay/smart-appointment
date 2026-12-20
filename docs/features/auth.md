@@ -22,6 +22,12 @@ In progress
 
 ## Log
 
+### 2026-12-20 · yusuf · backend
+
+- **Done:** Simple demo logins in `db/seed/R__demo_data.sql`, one per role, all with the fake password `123456`: `customer@example.com`, `staff@example.com` (Document request only, Mon–Fri 09:00–16:00), `owner@example.com` (second owner of the demo organization), `admin2@example.com`. A separate block that skips existing accounts, so a running local database gets them without `make db-reset`. The named demo accounts are unchanged.
+- **State / next:** `SimpleDemoLoginsIT` signs in with each one through `/auth/login`; `DemoDataIT` counts updated. The web sign-in page's demo buttons still show the named accounts.
+- **Refs:** handoff B2, UC-2
+
 ### 2026-12-19 · zanyar · backend
 
 - **Done:** `POST /auth/register` creates a customer and signs them in (201, cookie); `PUT /me/device-token` stores the FCM token. Owner and staff accounts are created by invitation with a mailed temporary password (ADR-0020).

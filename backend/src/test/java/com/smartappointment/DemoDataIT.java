@@ -27,11 +27,12 @@ class DemoDataIT {
                 "SELECT count(*) FROM organization WHERE name = ?",
                 DEMO_ORGANIZATION))
         .isEqualTo(1);
-    assertThat(count(jdbcTemplate, "SELECT count(*) FROM app_user")).isEqualTo(9);
-    assertThat(count(jdbcTemplate, "SELECT count(*) FROM staff")).isEqualTo(2);
+    // 9 named demo accounts plus 4 simple logins (customer, staff, owner, admin2).
+    assertThat(count(jdbcTemplate, "SELECT count(*) FROM app_user")).isEqualTo(13);
+    assertThat(count(jdbcTemplate, "SELECT count(*) FROM staff")).isEqualTo(3);
     assertThat(count(jdbcTemplate, "SELECT count(*) FROM service")).isEqualTo(2);
     assertThat(count(jdbcTemplate, "SELECT count(*) FROM appointment_rule")).isEqualTo(2);
-    assertThat(count(jdbcTemplate, "SELECT count(*) FROM working_hours")).isEqualTo(10);
+    assertThat(count(jdbcTemplate, "SELECT count(*) FROM working_hours")).isEqualTo(15);
   }
 
   @Test

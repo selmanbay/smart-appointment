@@ -99,4 +99,13 @@ Never edit a merged migration; add `V2__...`.
 | Staff | `maya.chen@example.com`, `daniel.brooks@example.com` |
 | Customer | `alex.morgan@example.com` (and four more customers) |
 
-All demo accounts use the fake password `demo-password-2026` (local only). Appointments are generated relative to the day the database is created: two weeks of completed history with recorded service times and the next working week of bookings. For a fresh demo day run `make db-reset` and then `make up`.
+These demo accounts use the fake password `demo-password-2026` (local only). For quick manual tests there are also simple logins, one per role, all with the fake password `123456`:
+
+| Role | E-mail |
+|---|---|
+| Customer | `customer@example.com` |
+| Staff | `staff@example.com` (Document request only) |
+| Organization owner | `owner@example.com` |
+| System admin | `admin2@example.com` |
+
+The simple logins are added in a separate block, so an existing local database gets them on the next `make up` without a reset; they start with no appointments. Appointments are generated relative to the day the database is created: two weeks of completed history with recorded service times and the next working week of bookings. For a fresh demo day run `make db-reset` and then `make up`.

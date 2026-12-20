@@ -9,6 +9,12 @@
 --   Customers           alex.morgan@example.com, sofia.martin@example.com, james.wilson@example.com,
 --                       olivia.bennett@example.com, ethan.parker@example.com
 --
+-- Simple demo logins (second block at the end), all with the fake password 123456:
+--   Customer            customer@example.com
+--   Staff               staff@example.com      (Document request only)
+--   Organization owner  owner@example.com
+--   System admin        admin2@example.com
+--
 -- Appointments are generated relative to the day the seed runs: two weeks of history with
 -- recorded service times (so Eq. 3 and Eq. 4 have data) and the next working week of bookings.
 -- To regenerate them for a new demo day, reset the database: `make db-reset`.
@@ -151,5 +157,47 @@ BEGIN
         WHERE candidate.n % 3 = 1
     ) AS slot
     WHERE slot.k <= 2 * array_length(customers, 1) - 1;
+END
+$$;
+
+-- Simple demo logins, one per role, all with the fake password 123456 (listed in the header).
+-- A separate block so an existing local database gets them on the next start without
+-- `make db-reset`. The staff account serves only Document request, so the advising demo data
+-- (Maya and Daniel) stays as it is. Running the block again changes nothing.
+DO $$
+DECLARE
+    simple_password CONSTANT VARCHAR := '{bcrypt}$2a$10$POl8xmfdDb6JjXMWTKn7hu8nataxqVRhQhSlC65eMXnWvNT38xSne';
+    org BIGINT;
+    documents BIGINT;
+    staff_user BIGINT;
+    front_desk BIGINT;
+BEGIN
+    SELECT org_id INTO org FROM organization WHERE name = 'Northbridge University · Student Services';
+    IF org IS NULL THEN
+        RETURN;
+    END IF;
+
+    INSERT INTO app_user (org_id, full_name, email, password_hash, role)
+    VALUES (NULL, 'Demo Customer', 'customer@example.com', simple_password, 'CUSTOMER'),
+           (org, 'Demo Owner', 'owner@example.com', simple_password, 'ORGANIZATION_OWNER'),
+           (NULL, 'Demo Admin', 'admin2@example.com', simple_password, 'SYSTEM_ADMIN')
+    ON CONFLICT (email) DO NOTHING;
+
+    IF EXISTS (SELECT 1 FROM app_user WHERE email = 'staff@example.com') THEN
+        RETURN;
+    END IF;
+    SELECT service_id INTO documents FROM service WHERE org_id = org AND name = 'Document request';
+
+    INSERT INTO app_user (org_id, full_name, email, password_hash, role)
+    VALUES (org, 'Demo Staff', 'staff@example.com', simple_password, 'STAFF')
+    RETURNING user_id INTO staff_user;
+    INSERT INTO staff (user_id, title, capacity) VALUES (staff_user, 'Front desk', 1)
+    RETURNING staff_id INTO front_desk;
+    INSERT INTO staff_service (staff_id, service_id) VALUES (front_desk, documents);
+
+    -- Monday to Friday, 09:00-16:00 with a lunch break, like the other staff members.
+    INSERT INTO working_hours (staff_id, day_of_week, start_time, end_time, break_start, break_end)
+    SELECT front_desk, weekday, TIME '09:00', TIME '16:00', TIME '12:00', TIME '13:00'
+    FROM generate_series(1, 5) AS weekday;
 END
 $$;
