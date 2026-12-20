@@ -22,6 +22,12 @@ In progress
 
 ## Log
 
+### 2026-12-20 · baris · infra
+
+- **Done:** The web container's nginx now proxies `/api/` to the backend and passes `X-Forwarded-Host` and `X-Forwarded-Proto`; compose builds the web image with `VITE_API_URL=/api/v1`. The app and the API share one origin, as ADR-0015 and SDD section 3.3 describe. The backend already uses `server.forward-headers-strategy: framework`, so its CORS check sees a same-origin request and no extra origin is needed. Checked on `http://localhost:5173`: sign-in 200, `/me` 200, a POST with the XSRF token 204, without it 403, from a foreign origin 403. Same results through a Cloudflare quick tunnel (cloudflared 2026.12.2), and in a browser on the tunnel URL Alex signed in and booked a document request with Daniel; Mailpit received the confirmation.
+- **State / next:** Lets the MVP demo be opened from a phone through one tunnel link. A quick tunnel link is public and the sign-in page shows the demo account buttons, so close the tunnel after the demo. The Vite dev server (`npm run dev`) still has no `/api` proxy and calls `localhost:8080` with CORS; the APK is unchanged. Not tested: recreating only the backend container while nginx keeps running.
+- **Refs:** ADR-0005, ADR-0015, SDD 3.3
+
 ### 2026-12-20 · baris · android
 
 - **Done:** Demo APK that wraps the web client in Capacitor 9.2.0 (ADR-0021, Proposed): `web/capacitor.config.ts`, the generated native project `web/android/` (compileSdk 37, minSdk 26) and pinned `@capacitor/core`, `@capacitor/android` and `@capacitor/cli`. `web/android/` is excluded from ESLint, Prettier and the web Docker context; `.env.example` allows the `http://localhost` origin. On a `Medium_Phone_API_36.1` emulator with `adb reverse tcp:8080 tcp:8080` and `docker compose up`, Alex signed in with the cookie, booked academic advising with Maya (POST with the XSRF token), saw it under My appointments, and Mailpit received the confirmation e-mail. `npm run lint`, `format:check`, `typecheck`, `test` (27 tests) and `build` pass.
