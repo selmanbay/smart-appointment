@@ -24,6 +24,11 @@ In progress
 
 ### 2026-12-20 · yusuf · web
 
+- **Done:** `SignInPage.test.tsx` (Vitest): a simple demo button signs in with password `123456` and lands on its role's home, a named demo button uses `demo-password-2026`, a typed e-mail is sent without surrounding spaces, and a failed sign-in shows the error and stays on the page.
+- **Refs:** UC-2
+
+### 2026-12-20 · yusuf · web
+
 - **Done:** The sign-in page has a second demo group, "Simple demo logins · password 123456", with one button per role for `customer@`, `staff@`, `owner@` and `admin2@example.com`; each demo entry now carries its own password.
 - **State / next:** Web lint, format check, type check, 27 tests and build pass. Checked against `make up`: the owner button signs in to Analytics and Sign out returns to the sign-in page.
 - **Refs:** UC-2
