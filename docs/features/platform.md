@@ -8,7 +8,7 @@
 | Use cases | — |
 | Backend | `backend/src/main/java/com/smartappointment/common/` |
 | Web | `web/src/app/`, `web/src/api/`, `web/src/components/` |
-| Android | — |
+| Android | `web/capacitor.config.ts`, `web/android/` (demo shell, ADR-0021) |
 
 ## Status
 
@@ -18,8 +18,27 @@ In progress
 
 - [ ] When are the backend and web Dockerfiles added to docker-compose?
 - [x] Which coverage threshold do we start with once core features exist? 90 % of lines and 75 % of branches (backend, `jacoco:check` in `verify`), a few points below the measured 94 % and 79 %.
+- [ ] Should the web client show times in the organization's time zone instead of the device's? (2026-12-20 log)
 
 ## Log
+
+### 2026-12-21 · baris · infra
+
+- **Done:** nginx in the web container also forwards Swagger UI and the descriptions it loads (`/swagger-ui`, `/v3/api-docs`, `/openapi.yaml`), so Swagger opens on the app's origin and its generated server URL is the public one. `CI / queueing` runs pytest for `scripts/queueing/` and is part of `ci-ok` (17 tests pass in `python:3.13-slim`). Folder ownership in CONTRIBUTING section 1 and `.github/CODEOWNERS` follows the git history; the README status and the SDD work history cover the work up to the demo. Checked through a quick tunnel after merging #15: sign-in with the named and the simple demo accounts 200, Swagger UI 200 with the tunnel URL as its server.
+- **State / next:** The contract view in Swagger names `http://localhost:8080/api/v1` as its server, so "Try it out" from another machine works only in the generated view. Not changed here: branch protection (repository settings), the web bundle size warning, the open Dependabot PRs.
+- **Refs:** ADR-0014, ADR-0015, `scripts/queueing/README.md`
+
+### 2026-12-20 · baris · infra
+
+- **Done:** The web container's nginx now proxies `/api/` to the backend and passes `X-Forwarded-Host` and `X-Forwarded-Proto`; compose builds the web image with `VITE_API_URL=/api/v1`. The app and the API share one origin, as ADR-0015 and SDD section 3.3 describe. The backend already uses `server.forward-headers-strategy: framework`, so its CORS check sees a same-origin request and no extra origin is needed. Checked on `http://localhost:5173`: sign-in 200, `/me` 200, a POST with the XSRF token 204, without it 403, from a foreign origin 403. Same results through a Cloudflare quick tunnel (cloudflared 2026.12.2), and in a browser on the tunnel URL Alex signed in and booked a document request with Daniel; Mailpit received the confirmation.
+- **State / next:** Lets the MVP demo be opened from a phone through one tunnel link. A quick tunnel link is public and the sign-in page shows the demo account buttons, so close the tunnel after the demo. The Vite dev server (`npm run dev`) still has no `/api` proxy and calls `localhost:8080` with CORS; the APK is unchanged. Not tested: recreating only the backend container while nginx keeps running.
+- **Refs:** ADR-0005, ADR-0015, SDD 3.3
+
+### 2026-12-20 · baris · android
+
+- **Done:** Demo APK that wraps the web client in Capacitor 9.2.0 (ADR-0021, Proposed): `web/capacitor.config.ts`, the generated native project `web/android/` (compileSdk 37, minSdk 26) and pinned `@capacitor/core`, `@capacitor/android` and `@capacitor/cli`. `web/android/` is excluded from ESLint, Prettier and the web Docker context; `.env.example` allows the `http://localhost` origin. On a `Medium_Phone_API_36.1` emulator with `adb reverse tcp:8080 tcp:8080` and `docker compose up`, Alex signed in with the cookie, booked academic advising with Maya (POST with the XSRF token), saw it under My appointments, and Mailpit received the confirmation e-mail. `npm run lint`, `format:check`, `typecheck`, `test` (27 tests) and `build` pass.
+- **State / next:** The web client formats times in the device time zone, not the organization's: on an emulator in GMT, Europe/Istanbul 09:00 shows as 06:00, so the demo device must use Europe/Istanbul. Installing Capacitor also moved two dev-only transitive packages in the lockfile (`minimatch` 11.0.9 → 11.0.19, `@isaacs/nonrecursive-glob-match` 1.1.0 → 1.1.9). Not tested: a physical device, a release build.
+- **Refs:** ADR-0005, ADR-0015, ADR-0021, `android/README.md`
 
 ### 2026-12-20 · yusuf · backend
 

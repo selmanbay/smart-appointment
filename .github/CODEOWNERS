@@ -1,10 +1,13 @@
 # The owner of a folder is requested automatically as a reviewer on PRs that touch it.
-# The work split has not been decided yet. Uncomment the lines and add GitHub usernames once it is.
+# Same split as docs/guides/CONTRIBUTING.md section 1. The last matching line wins.
 *                     @selmanbay
-# /backend/
-# /web/
-# /android/
-# /api/
-# /scripts/
-# /.github/
-# /docker-compose.yml
+/backend/             @Duxew @ZanyarErkozan
+/web/                 @selmanbay
+/web/android/         @barisalkan0
+/web/capacitor.config.ts @barisalkan0
+/android/             @barisalkan0
+/api/                 @selmanbay
+/scripts/             @selmanbay
+/scripts/queueing/    @ZanyarErkozan
+/.github/             @selmanbay
+/docker-compose.yml   @selmanbay

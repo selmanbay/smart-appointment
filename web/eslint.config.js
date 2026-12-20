@@ -13,7 +13,7 @@ import prettier from 'eslint-config-prettier';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'src/api/generated/**', '*.config.{js,cjs,ts}'] },
+  { ignores: ['dist', 'coverage', 'android', 'src/api/generated/**', '*.config.{js,cjs,ts}'] },
   {
     files: ['src/**/*.{ts,tsx}'],
     extends: [

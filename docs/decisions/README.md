@@ -56,3 +56,4 @@ What we gain and lose, and what to watch out for from now on.
 | [0018](0018-booking-lock-and-idempotency-key.md) | Bookings lock the staff row; the Idempotency-Key is stored in its own table | Accepted |
 | [0019](0019-analytics-period-and-occupancy.md) | Analytics counts appointments by scheduled start; occupancy uses capacity-weighted working time | Accepted |
 | [0020](0020-management-endpoints-accounts-and-schedule-changes.md) | Invited accounts get a mailed temporary password; schedule changes are orchestrated in booking | Accepted |
+| [0021](0021-capacitor-demo-shell.md) | The Android demo wraps the web client in a Capacitor shell | Proposed |
