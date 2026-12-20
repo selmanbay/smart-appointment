@@ -17,9 +17,15 @@ In progress
 ## Open questions
 
 - [ ] When are the backend and web Dockerfiles added to docker-compose?
-- [ ] Which coverage threshold do we start with once core features exist?
+- [x] Which coverage threshold do we start with once core features exist? 90 % of lines and 75 % of branches (backend, `jacoco:check` in `verify`), a few points below the measured 94 % and 79 %.
 
 ## Log
+
+### 2026-12-20 · yusuf · backend
+
+- **Done:** Coverage minimum: `jacoco:check` in `verify` fails the build below 90 % lines or 75 % branches (`coverage.*.minimum` in `backend/pom.xml`). Measured before: 94.3 % lines and 79.4 % branches with Docker, 93.9 % and 79.4 % without, so machines without Docker are not blocked. `CI / backend-test` writes the line and branch coverage to the run summary.
+- **Done:** Swagger UI's "Implemented (generated from code)" view has a title, the contract version and the contract's `bearerAuth` scheme (`common.config.OpenApiConfig`), so its Authorize button takes the `accessToken` from `POST /api/v1/auth/login`. `BackendApplicationIT` checks it.
+- **Refs:** ADR-0007, ADR-0010, ADR-0014, ADR-0015
 
 ### 2026-12-19 · zanyar · backend
 

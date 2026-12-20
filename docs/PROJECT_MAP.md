@@ -209,7 +209,7 @@ The `Makefile` runs the same checks locally as CI. Run `make help` for the list;
 | English only, Markdown lint, API contract lint (Redocly) | `make repo-lint` | `CI / repo-lint` | via `ci-ok` |
 | Workflow lint (actionlint), Dockerfile lint (hadolint) | — (CI only) | `CI / repo-lint` | via `ci-ok` |
 | Backend formatting (Spotless), Checkstyle | `make backend-lint` | `CI / backend-lint` | via `ci-ok` |
-| Backend unit, slice, ArchUnit, integration tests, coverage | `make backend-verify` | `CI / backend-test` (reports as artifact) | via `ci-ok` |
+| Backend unit, slice, ArchUnit, integration tests, coverage minimum (90 % lines, 75 % branches) | `make backend-verify` | `CI / backend-test` (coverage in the run summary, reports as artifact) | via `ci-ok` |
 | Backend Docker image builds | `docker build backend` | `CI / backend-image` | via `ci-ok` |
 | Web ESLint, Prettier, type check, Vitest, build | `make web-lint web-test` | `CI / web` | via `ci-ok` |
 | Android ktlint, lint, tests, build | `./gradlew ktlintCheck lint test assembleDebug` | `CI / android` | via `ci-ok` |

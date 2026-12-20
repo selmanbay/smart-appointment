@@ -30,14 +30,31 @@ const HOME_BY_ROLE: Record<Account['role'], string> = {
   SYSTEM_ADMIN: '/admin/organizations',
 };
 
-const DEMO_PASSWORD = 'demo-password-2026';
+interface DemoUser {
+  readonly label: string;
+  readonly role: string;
+  readonly email: string;
+  readonly password: string;
+}
 
-const DEMO_USERS = [
+/** Fake passwords of the local demo data (backend db/seed/R__demo_data.sql). */
+const NAMED_DEMO_PASSWORD = 'demo-password-2026';
+const SIMPLE_DEMO_PASSWORD = '123456';
+
+const NAMED_DEMO_USERS: readonly DemoUser[] = [
   { label: 'Alex Morgan', role: 'Customer', email: 'alex.morgan@example.com' },
   { label: 'Maya Chen', role: 'Staff', email: 'maya.chen@example.com' },
   { label: 'Hannah Reid', role: 'Organization owner', email: 'hannah.reid@example.com' },
   { label: 'System Admin', role: 'System admin', email: 'admin@example.com' },
-];
+].map((demo) => ({ ...demo, password: NAMED_DEMO_PASSWORD }));
+
+/** One account per role with short logins; they start without appointments. */
+const SIMPLE_DEMO_USERS: readonly DemoUser[] = [
+  { label: 'customer@example.com', role: 'Customer', email: 'customer@example.com' },
+  { label: 'staff@example.com', role: 'Staff', email: 'staff@example.com' },
+  { label: 'owner@example.com', role: 'Organization owner', email: 'owner@example.com' },
+  { label: 'admin2@example.com', role: 'System admin', email: 'admin2@example.com' },
+].map((demo) => ({ ...demo, password: SIMPLE_DEMO_PASSWORD }));
 
 const HIGHLIGHTS = [
   {
@@ -87,10 +104,10 @@ function SignInCard(): React.JSX.Element {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const signInMutation = useSignInMutation();
-  const signInWithDemo = (demoEmail: string): void => {
-    setEmail(demoEmail);
-    setPassword(DEMO_PASSWORD);
-    signInMutation.mutate({ email: demoEmail, password: DEMO_PASSWORD });
+  const signInWithDemo = (demo: DemoUser): void => {
+    setEmail(demo.email);
+    setPassword(demo.password);
+    signInMutation.mutate({ email: demo.email, password: demo.password });
   };
 
   return (
@@ -123,7 +140,7 @@ function SignInCard(): React.JSX.Element {
             Create a customer account
           </Anchor>
         </Text>
-        <DemoAccountButtons isLoading={signInMutation.isPending} onChoose={signInWithDemo} />
+        <DemoAccounts isLoading={signInMutation.isPending} onChoose={signInWithDemo} />
       </Stack>
     </Paper>
   );
@@ -211,18 +228,48 @@ function SignInForm({
   );
 }
 
-function DemoAccountButtons({
+/** Both groups of local demo accounts; a click signs in with that account. */
+function DemoAccounts({
   isLoading,
   onChoose,
 }: Readonly<{
   isLoading: boolean;
-  onChoose: (email: string) => void;
+  onChoose: (demo: DemoUser) => void;
+}>): React.JSX.Element {
+  return (
+    <>
+      <DemoAccountButtons
+        title="Local demo accounts"
+        users={NAMED_DEMO_USERS}
+        isLoading={isLoading}
+        onChoose={onChoose}
+      />
+      <DemoAccountButtons
+        title="Simple demo logins · password 123456"
+        users={SIMPLE_DEMO_USERS}
+        isLoading={isLoading}
+        onChoose={onChoose}
+      />
+    </>
+  );
+}
+
+function DemoAccountButtons({
+  title,
+  users,
+  isLoading,
+  onChoose,
+}: Readonly<{
+  title: string;
+  users: readonly DemoUser[];
+  isLoading: boolean;
+  onChoose: (demo: DemoUser) => void;
 }>): React.JSX.Element {
   return (
     <Stack gap="xs">
-      <Divider label="Local demo accounts" labelPosition="center" />
+      <Divider label={title} labelPosition="center" />
       <Stack gap="xs">
-        {DEMO_USERS.map((demo) => (
+        {users.map((demo) => (
           <Button
             key={demo.email}
             variant="default"
@@ -231,7 +278,7 @@ function DemoAccountButtons({
             justify="space-between"
             disabled={isLoading}
             onClick={() => {
-              onChoose(demo.email);
+              onChoose(demo);
             }}
             rightSection={
               <Text size="xs" c="dimmed">
