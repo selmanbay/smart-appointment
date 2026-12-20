@@ -22,6 +22,12 @@ In progress
 
 ## Log
 
+### 2026-12-20 · yusuf · web
+
+- **Done:** The sign-in page has a second demo group, "Simple demo logins · password 123456", with one button per role for `customer@`, `staff@`, `owner@` and `admin2@example.com`; each demo entry now carries its own password.
+- **State / next:** Web lint, format check, type check, 27 tests and build pass. Checked against `make up`: the owner button signs in to Analytics and Sign out returns to the sign-in page.
+- **Refs:** UC-2
+
 ### 2026-12-20 · yusuf · backend
 
 - **Done:** Simple demo logins in `db/seed/R__demo_data.sql`, one per role, all with the fake password `123456`: `customer@example.com`, `staff@example.com` (Document request only, Mon–Fri 09:00–16:00), `owner@example.com` (second owner of the demo organization), `admin2@example.com`. A separate block that skips existing accounts, so a running local database gets them without `make db-reset`. The named demo accounts are unchanged.
