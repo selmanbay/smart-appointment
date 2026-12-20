@@ -22,6 +22,12 @@ In progress
 
 ## Log
 
+### 2026-12-21 · baris · infra
+
+- **Done:** nginx in the web container also forwards Swagger UI and the descriptions it loads (`/swagger-ui`, `/v3/api-docs`, `/openapi.yaml`), so Swagger opens on the app's origin and its generated server URL is the public one. `CI / queueing` runs pytest for `scripts/queueing/` and is part of `ci-ok` (17 tests pass in `python:3.13-slim`). Folder ownership in CONTRIBUTING section 1 and `.github/CODEOWNERS` follows the git history; the README status and the SDD work history cover the work up to the demo. Checked through a quick tunnel after merging #15: sign-in with the named and the simple demo accounts 200, Swagger UI 200 with the tunnel URL as its server.
+- **State / next:** The contract view in Swagger names `http://localhost:8080/api/v1` as its server, so "Try it out" from another machine works only in the generated view. Not changed here: branch protection (repository settings), the web bundle size warning, the open Dependabot PRs.
+- **Refs:** ADR-0014, ADR-0015, `scripts/queueing/README.md`
+
 ### 2026-12-20 · baris · infra
 
 - **Done:** The web container's nginx now proxies `/api/` to the backend and passes `X-Forwarded-Host` and `X-Forwarded-Proto`; compose builds the web image with `VITE_API_URL=/api/v1`. The app and the API share one origin, as ADR-0015 and SDD section 3.3 describe. The backend already uses `server.forward-headers-strategy: framework`, so its CORS check sees a same-origin request and no extra origin is needed. Checked on `http://localhost:5173`: sign-in 200, `/me` 200, a POST with the XSRF token 204, without it 403, from a foreign origin 403. Same results through a Cloudflare quick tunnel (cloudflared 2026.12.2), and in a browser on the tunnel URL Alex signed in and booked a document request with Daniel; Mailpit received the confirmation.

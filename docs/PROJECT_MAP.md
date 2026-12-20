@@ -216,6 +216,7 @@ The `Makefile` runs the same checks locally as CI. Run `make help` for the list;
 | Backend Docker image builds | `docker build backend` | `CI / backend-image` | via `ci-ok` |
 | Web ESLint, Prettier, type check, Vitest, build | `make web-lint web-test` | `CI / web` | via `ci-ok` |
 | Android ktlint, lint, tests, build | `./gradlew ktlintCheck lint test assembleDebug` | `CI / android` | via `ci-ok` |
+| Queueing models (Eq. 5, SimPy simulation) | pytest (`scripts/queueing/README.md`) | `CI / queueing` | via `ci-ok` |
 | PR title format | — | `PR title / check` | yes |
 | No AI attribution | commit hook (`make setup`) | `No AI attribution` | yes |
 | Dependency vulnerabilities | — | `Security / dependency-review` (PRs) | no |

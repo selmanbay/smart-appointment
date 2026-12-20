@@ -2,7 +2,7 @@
 
 The current state of the project. Read [`PROJECT_MAP.md`](PROJECT_MAP.md) first for the structure and commands. Update rules: [`guides/LOGGING.md`](guides/LOGGING.md) section 3.
 
-Last updated: 2026-12-19
+Last updated: 2026-12-21
 
 ## Summary
 
@@ -27,7 +27,7 @@ via `docker compose up`), see ADR-0005.
 
 | Feature | SRS | Status | Note |
 |---|---|---|---|
-| [Platform and infrastructure](features/platform.md) | — | In progress | Repo rules, CI pipeline, lint, backend skeleton, responsive web shell with mobile bottom navigation done |
+| [Platform and infrastructure](features/platform.md) | — | In progress | Repo rules, CI pipeline, lint, backend skeleton, responsive web shell with mobile bottom navigation done; nginx serves the API and Swagger on the app's origin; Android demo APK (Capacitor, ADR-0021); queueing pytest in CI |
 | [Authentication and roles](features/auth.md) | F1 | Testing | Sign-in, sign-out, `/me`, register and device token done; web wired to real JWT cookie auth, registration and profile screens |
 | [Organization management](features/organization.md) | F2 (+ UC-13 branding) | Testing | getOrganization, admin list / create / update done (ADR-0020); admin web screen wired to API |
 | [Services and staff](features/catalog.md) | F3 | Testing | Service and staff reads and owner management done; owner settings web tabs wired to API |
@@ -47,7 +47,7 @@ MVP scope: ADR-0012 (UC-3 book, UC-4 reschedule / UC-5 cancel, UC-8 service stat
 | Yusuf | Backend MVP tasks in order. B1 (entities, repositories), B2 (demo data), B3 (JWT sign-in), B4 (catalog reads), B5 (estimation), B6 (free slots), B7 (recommendation), B8 (booking), B9 (reschedule / cancel), B10 (status), B11 (agenda, my appointments) and B12 (e-mail) are done; next: try the stack with `make up` and support the web switch from mock data | [`handoff/2026-11-22-backend-mvp.md`](handoff/2026-11-22-backend-mvp.md) |
 | Selman | Web: generate API types from the contract, switch screens to the API as endpoints land, cancel confirmation and reschedule flow | `web/` |
 | Selman | SDD: diagram sources and work history drafted in `docs/sdd/`; fill in hours and export the diagrams | `docs/sdd/` |
-| Team | Work split in CONTRIBUTING section 1 and CODEOWNERS; Barış Alkan opens `develop/baris`; Zanyar Erkozan: feedback (F11) and analytics (F10) on `develop/zanyar`, Android next | |
+| Team | Work split recorded in CONTRIBUTING section 1 and CODEOWNERS (2026-12-21); Android demo shell done (ADR-0021), native Android app after the MVP | |
 
 ## Blockers
 

@@ -18,7 +18,7 @@ Testing
 
 - [ ] Should the system admin also read an organization's analytics? Now only its owner can (team).
 - [ ] Accept ADR-0019 (period, occupancy and estimate accuracy rules) (team).
-- [ ] Should pytest for `scripts/queueing/` run in CI? (team)
+- [x] Should pytest for `scripts/queueing/` run in CI? Yes: `CI / queueing` runs it when `scripts/queueing/` changes (2026-12-21 platform log).
 
 ## Log
 

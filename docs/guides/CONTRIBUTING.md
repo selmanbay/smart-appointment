@@ -6,14 +6,15 @@ These rules let four people, each working with AI agents, share one repository w
 
 | Folder | Owner | Contents |
 |---|---|---|
-| `backend/` |  | Spring Boot REST API and its tests |
-| `web/` |  | React + Vite + TypeScript and its tests |
-| `android/` |  | Kotlin + Jetpack Compose and its tests |
-| `api/` |  | `openapi.yaml`, the API contract |
-| `.github/`, `scripts/`, `docker-compose.yml` |  | Docker, CI, repository rules |
+| `backend/` | Yusuf Aydın, Zanyar Erkozan (feedback, analytics, management endpoints) | Spring Boot REST API and its tests |
+| `web/` | Selman Bayburt | React + Vite + TypeScript and its tests |
+| `android/`, `web/android/`, `web/capacitor.config.ts` | Barış Alkan | Android: the Capacitor demo shell now (ADR-0021), Kotlin + Jetpack Compose later |
+| `api/` | Selman Bayburt | `openapi.yaml`, the API contract |
+| `.github/`, `scripts/`, `docker-compose.yml` | Selman Bayburt | Docker, CI, repository rules |
+| `scripts/queueing/` | Zanyar Erkozan | Queueing models of SRS 2.6 (Eq. 5, SimPy simulation) |
 | `docs/` | Everyone | SRS, design, status, logs, decisions |
 
-The work split has not been decided yet. Fill in this table and `.github/CODEOWNERS` once it is.
+The split follows who built each part (git history, `docs/STATUS.md`). `.github/CODEOWNERS` uses the same split; change both together.
 
 ## 2. Tracking work
 

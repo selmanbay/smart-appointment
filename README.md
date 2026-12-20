@@ -7,7 +7,7 @@ Customers book, cancel and reschedule appointments on the web and on Android. Or
 
 ## Status
 
-Team rules, the backend skeleton (configuration, security, rate limiting, database schema, quality gates) and the folder structure are in place. Feature code has not started. Current state: [`docs/STATUS.md`](docs/STATUS.md).
+The MVP runs locally with `docker compose up`: the Spring Boot API, PostgreSQL and the React web client, which nginx serves on the same origin as the API. Every operation in the API contract has a backend implementation, and the web client covers customers, staff, owners and the system admin. For the demo, Android runs the web client in a Capacitor shell (ADR-0021). Current state: [`docs/STATUS.md`](docs/STATUS.md).
 
 ## Layout
 

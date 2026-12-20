@@ -23,6 +23,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend == 'true' && steps.exists.outputs.backend == 'true' }}
       web: ${{ steps.filter.outputs.web == 'true' && steps.exists.outputs.web == 'true' }}
       android: ${{ steps.filter.outputs.android == 'true' && steps.exists.outputs.android == 'true' }}
+      queueing: ${{ steps.filter.outputs.queueing }}
     steps:
       - uses: actions/checkout@v7
       # An app is built only once its build file exists.
@@ -49,6 +50,9 @@ jobs:
             android:
               - 'android/**'
               - 'api/**'
+              - '.github/workflows/ci.yml'
+            queueing:
+              - 'scripts/queueing/**'
               - '.github/workflows/ci.yml'
 
   # Repository-wide lint, always runs.
@@ -183,10 +187,29 @@ jobs:
       - name: Build
         run: ./gradlew assembleDebug
 
+  # Queueing models of SRS 2.6 (Eq. 5, SimPy simulation); they run outside the application.
+  queueing:
+    needs: changes
+    if: needs.changes.outputs.queueing == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: scripts/queueing
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: scripts/queueing/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Tests (pytest)
+        run: python -m pytest -q -p no:cacheprovider
+
   # Single required check in the main ruleset. Skipped jobs count as success; any failure blocks the PR.
   ci-ok:
     if: always()
-    needs: [repo-lint, backend-lint, backend-test, backend-image, web, android]
+    needs: [repo-lint, backend-lint, backend-test, backend-image, web, android, queueing]
     runs-on: ubuntu-latest
     steps:
       - name: Check job results
