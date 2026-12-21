@@ -22,6 +22,12 @@ In progress
 
 ## Log
 
+### 2026-12-21 · baris · backend
+
+- **Done:** The demo organization in `R__demo_data.sql` uses `Asia/Nicosia` instead of `Europe/Istanbul`. The demo runs in Northern Cyprus (UTC+2 in winter) and the web client formats times in the device's zone, so with Istanbul every appointment showed one hour early on local devices: the agenda listed 08:30 under working hours 09:00-16:00, and e-mails gave a time one hour later than the app. Checked after `docker compose down -v` and `up -d --build`: the organization reads `Asia/Nicosia`, slots and staff recommendations come back as `09:00+02:00`, and a browser in UTC+2 shows Maya's 22 December booking at 09:30 under 09:00-16:00. Backend tests create their own organizations and do not load the seed.
+- **State / next:** The seed skips an existing organization, so the change applies only to a fresh database (`make db-reset` or `docker compose down -v`). The open question on showing times in the organization's zone stays open; until then demo devices must share the organization's zone. The seed puts history on the 14 days before it runs and bookings from the next day on, so a reset on the demo day leaves that day's agenda empty.
+- **Refs:** open question above, 2026-12-20 android entry
+
 ### 2026-12-21 · baris · infra
 
 - **Done:** nginx in the web container also forwards Swagger UI and the descriptions it loads (`/swagger-ui`, `/v3/api-docs`, `/openapi.yaml`), so Swagger opens on the app's origin and its generated server URL is the public one. `CI / queueing` runs pytest for `scripts/queueing/` and is part of `ci-ok` (17 tests pass in `python:3.13-slim`). Folder ownership in CONTRIBUTING section 1 and `.github/CODEOWNERS` follows the git history; the README status and the SDD work history cover the work up to the demo. Checked through a quick tunnel after merging #15: sign-in with the named and the simple demo accounts 200, Swagger UI 200 with the tunnel URL as its server.

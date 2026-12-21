@@ -19,13 +19,16 @@
 -- recorded service times (so Eq. 3 and Eq. 4 have data) and the next working week of bookings.
 -- To regenerate them for a new demo day, reset the database: `make db-reset`.
 --
+-- The organization's time zone is Asia/Nicosia because the demo runs in Northern Cyprus and the
+-- web client shows times in the device's zone (open question in docs/features/platform.md).
+--
 -- Repeatable migration: Flyway re-runs it when this file changes, and the guard below makes it a
 -- no-op when the demo organization already exists.
 
 DO $$
 DECLARE
     demo_password CONSTANT VARCHAR := '{bcrypt}$2a$10$odiChae1pJ4SbbV6c6CMTOIi3oi8y6AOYql6dUsj3GojeMPPrTWqa';
-    zone CONSTANT VARCHAR := 'Europe/Istanbul';
+    zone CONSTANT VARCHAR := 'Asia/Nicosia';
     org BIGINT;
     advising BIGINT;
     documents BIGINT;
