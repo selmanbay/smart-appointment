@@ -12,6 +12,7 @@ import com.smartappointment.auth.dto.AccountResponse;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
@@ -32,7 +33,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers(disabledWithoutDocker = true)
 class FreeSlotsIT {
 
-  private static final ZoneId ISTANBUL = ZoneId.of("Europe/Istanbul");
+  private static final ZoneId DEMO_ZONE = ZoneId.of("Asia/Nicosia");
   private static final int SLOTS_IN_A_DEMO_DAY = 12;
   private static final AccountResponse ALEX =
       new AccountResponse(
@@ -43,7 +44,8 @@ class FreeSlotsIT {
 
   @Test
   void nextMondayOffersEveryAdvisingSlotThatMayaHasNotBooked() throws Exception {
-    LocalDate nextMonday = LocalDate.now(ISTANBUL).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
+    LocalDate nextMonday = LocalDate.now(DEMO_ZONE).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
+    String offset = DEMO_ZONE.getRules().getOffset(nextMonday.atTime(LocalTime.NOON)).getId();
     long maya = staffId("maya.chen@example.com");
     long advising = serviceId("Academic advising");
 
@@ -59,16 +61,16 @@ class FreeSlotsIT {
     List<Integer> remainingCapacities = JsonPath.read(body, "$[*].remainingCapacity");
     assertThat(starts).hasSize(SLOTS_IN_A_DEMO_DAY - bookedOn(maya, nextMonday));
     assertThat(starts.getFirst())
-        .isIn(nextMonday + "T09:00:00+03:00", nextMonday + "T09:30:00+03:00");
-    assertThat(starts).allMatch(start -> start.endsWith("+03:00"));
+        .isIn(nextMonday + "T09:00:00" + offset, nextMonday + "T09:30:00" + offset);
+    assertThat(starts).allMatch(start -> start.endsWith(offset));
     assertThat(starts)
-        .doesNotContain(nextMonday + "T12:00:00+03:00", nextMonday + "T16:00:00+03:00");
+        .doesNotContain(nextMonday + "T12:00:00" + offset, nextMonday + "T16:00:00" + offset);
     assertThat(remainingCapacities).containsOnly(1);
   }
 
   @Test
   void aStaffMemberWhoDoesNotProvideTheServiceIsNotFound() throws Exception {
-    LocalDate nextMonday = LocalDate.now(ISTANBUL).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
+    LocalDate nextMonday = LocalDate.now(DEMO_ZONE).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
 
     mockMvc
         .perform(
@@ -100,7 +102,7 @@ class FreeSlotsIT {
   private int bookedOn(long staffId, LocalDate date) {
     return jdbcTemplate.queryForObject(
         "SELECT count(*) FROM appointment WHERE staff_id = ? AND status = 'BOOKED'"
-            + " AND (start_time AT TIME ZONE 'Europe/Istanbul')::date = ?",
+            + " AND (start_time AT TIME ZONE 'Asia/Nicosia')::date = ?",
         Integer.class,
         staffId,
         date);
