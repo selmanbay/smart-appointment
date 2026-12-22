@@ -97,8 +97,8 @@ class BookingRuleCheckerTest {
     AppointmentRuleResponse twoActive = new AppointmentRuleResponse(null, null, null, 2);
     lenient()
         .when(
-            appointmentRepository.countByCustomerIdAndServiceIdAndStatusIn(
-                eq(CUSTOMER_ID), anyLong(), any()))
+            appointmentRepository.countByCustomerIdAndServiceIdAndStatusInAndEndTimeAfter(
+                eq(CUSTOMER_ID), anyLong(), any(), eq(THURSDAY_TEN)))
         .thenReturn(2L);
 
     assertRejected(advising(1, twoActive), localTime(MONDAY, 9, 0), "ACTIVE_LIMIT_REACHED");
@@ -167,7 +167,9 @@ class BookingRuleCheckerTest {
   void aMoveIgnoresTheActiveLimitBecauseItAddsNoAppointment() {
     AppointmentRuleResponse oneActive = new AppointmentRuleResponse(null, null, null, 1);
     lenient()
-        .when(appointmentRepository.countByCustomerIdAndServiceIdAndStatusIn(any(), any(), any()))
+        .when(
+            appointmentRepository.countByCustomerIdAndServiceIdAndStatusInAndEndTimeAfter(
+                any(), any(), any(), any()))
         .thenReturn(1L);
 
     Slot slot = checker.checkMove(advising(1, oneActive), localTime(MONDAY, 10, 0));

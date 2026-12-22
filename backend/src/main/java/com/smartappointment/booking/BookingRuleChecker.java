@@ -107,15 +107,21 @@ class BookingRuleChecker {
     return SlotGenerator.generate(context, LocalDate.ofInstant(start, context.zone()));
   }
 
-  /** SRS 2.5 max_active_per_user, counted per service: the rule belongs to the service. */
+  /**
+   * SRS 2.5 max_active_per_user, counted per service: the rule belongs to the service. An
+   * appointment that is over does not count, even if staff never closed it.
+   */
   private boolean hasRoomForAnotherBooking(BookingContext context, Long customerId) {
     Integer maxActivePerUser = context.rule().maxActivePerUser();
     if (maxActivePerUser == null) {
       return true;
     }
     long active =
-        appointmentRepository.countByCustomerIdAndServiceIdAndStatusIn(
-            customerId, context.service().serviceId(), AppointmentStatus.HOLDING_CAPACITY);
+        appointmentRepository.countByCustomerIdAndServiceIdAndStatusInAndEndTimeAfter(
+            customerId,
+            context.service().serviceId(),
+            AppointmentStatus.HOLDING_CAPACITY,
+            clock.instant());
     return active < maxActivePerUser;
   }
 }
