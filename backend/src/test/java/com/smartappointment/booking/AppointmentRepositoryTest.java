@@ -113,6 +113,40 @@ class AppointmentRepositoryTest {
     assertThat(past.getTotalElements()).isEqualTo(3);
   }
 
+  @Test
+  void theActiveCountLeavesOutAppointmentsThatAreOverButWereNeverClosed(
+      @Autowired TestEntityManager entityManager,
+      @Autowired AppointmentRepository appointmentRepository) {
+    Organization organization = new Organization("Northbridge University", "Europe/Istanbul");
+    entityManager.persist(organization);
+    Service service = new Service(organization.getOrganizationId(), "Document request", 30);
+    entityManager.persist(service);
+    AppUser staffUser =
+        new AppUser("Daniel Brooks", "daniel.brooks@example.com", "{bcrypt}hash", UserRole.STAFF);
+    staffUser.setOrganizationId(organization.getOrganizationId());
+    entityManager.persist(staffUser);
+    Staff staff = new Staff(staffUser.getUserId(), 1);
+    entityManager.persist(staff);
+    AppUser customer =
+        new AppUser("Alex Morgan", "alex.morgan@example.com", "{bcrypt}hash", UserRole.CUSTOMER);
+    entityManager.persist(customer);
+    Instant now = Instant.parse("2026-11-26T07:00:00Z");
+    Appointment overButStillBooked =
+        booked(customer, staff, service, now.minus(Duration.ofHours(3)));
+    Appointment running = booked(customer, staff, service, now.minus(Duration.ofMinutes(10)));
+    running.setStatus(AppointmentStatus.IN_SERVICE);
+    Appointment tomorrow = booked(customer, staff, service, now.plus(Duration.ofDays(1)));
+    Appointment cancelled = booked(customer, staff, service, now.plus(Duration.ofDays(2)));
+    cancelled.setStatus(AppointmentStatus.CANCELLED);
+    appointmentRepository.saveAll(List.of(overButStillBooked, running, tomorrow, cancelled));
+
+    long active =
+        appointmentRepository.countByCustomerIdAndServiceIdAndStatusInAndEndTimeAfter(
+            customer.getUserId(), service.getServiceId(), AppointmentStatus.HOLDING_CAPACITY, now);
+
+    assertThat(active).isEqualTo(2);
+  }
+
   private static Appointment booked(AppUser customer, Staff staff, Service service, Instant start) {
     Appointment appointment =
         new Appointment(customer.getUserId(), staff.getStaffId(), service.getServiceId(), start);

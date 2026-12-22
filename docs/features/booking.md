@@ -29,6 +29,13 @@ Testing
 
 ## Log
 
+### 2026-12-22 · baris · backend
+
+- **Done:** An appointment whose end time has passed no longer counts towards `max_active_per_user`, even when staff never closed it. The limit now counts the same appointments that the Upcoming list shows.
+- **Why:** A customer with nothing under Upcoming was refused with `ACTIVE_LIMIT_REACHED`, because an old appointment was still `BOOKED`.
+- **State / next:** Verified with `make backend-verify` (346 tests pass, one new) and in the running app: with an overdue open appointment the next booking is accepted, and the one after it is still refused. The API is unchanged.
+- **Refs:** F5, UC-3, UC-6, SRS 2.5
+
 ### 2026-12-19 · selman · web
 
 - **Done:** Replaced mock API calls with `/api/v1` `fetch` client (`httpClient.ts` with HttpOnly cookies, CSRF `X-XSRF-TOKEN`, `Idempotency-Key`, and RFC 7807 `ApiError`), added cancel confirmation modal and inline rescheduling panel in `MyAppointmentsPage`, added responsive Android-style bottom navigation bar on mobile (`MobileBottomBar`, `ProfilePage`), and built the missing web screens (`RegisterPage`, `StaffSchedulePage`, `TeamSchedulePage`, `OwnerSettingsPage`, `AdminOrganizationsPage`). Accepted ADR-0015 through ADR-0020.
