@@ -1,6 +1,7 @@
 package com.smartappointment;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
@@ -27,12 +28,13 @@ class DemoDataIT {
                 "SELECT count(*) FROM organization WHERE name = ?",
                 DEMO_ORGANIZATION))
         .isEqualTo(1);
-    // 9 named demo accounts plus 4 simple logins (customer, staff, owner, admin2).
-    assertThat(count(jdbcTemplate, "SELECT count(*) FROM app_user")).isEqualTo(13);
-    assertThat(count(jdbcTemplate, "SELECT count(*) FROM staff")).isEqualTo(3);
+    // Admin, owner, 5 staff and 120 customers plus 4 simple logins (customer, staff, owner,
+    // admin2).
+    assertThat(count(jdbcTemplate, "SELECT count(*) FROM app_user")).isEqualTo(131);
+    assertThat(count(jdbcTemplate, "SELECT count(*) FROM staff")).isEqualTo(6);
     assertThat(count(jdbcTemplate, "SELECT count(*) FROM service")).isEqualTo(2);
     assertThat(count(jdbcTemplate, "SELECT count(*) FROM appointment_rule")).isEqualTo(2);
-    assertThat(count(jdbcTemplate, "SELECT count(*) FROM working_hours")).isEqualTo(15);
+    assertThat(count(jdbcTemplate, "SELECT count(*) FROM working_hours")).isEqualTo(30);
   }
 
   @Test
@@ -50,6 +52,21 @@ class DemoDataIT {
                 "SELECT count(*) FROM appointment WHERE status = 'BOOKED' AND start_time > now()"))
         .isPositive();
     assertThat(count(jdbcTemplate, "SELECT count(*) FROM feedback")).isPositive();
+  }
+
+  @Test
+  void historyFollowsTheRatesOfThePublicDataSets(@Autowired JdbcTemplate jdbcTemplate) {
+    String logSpread =
+        "SELECT sqrt(mean_squared_log_duration - mean_log_duration ^ 2) FROM service WHERE name = ?";
+    String noShowShare =
+        "SELECT sum(no_show_count)::float / sum(no_show_count + completed_count) FROM service";
+
+    assertThat(jdbcTemplate.queryForObject(logSpread, Double.class, "Academic advising"))
+        .isCloseTo(0.44, within(0.04));
+    assertThat(jdbcTemplate.queryForObject(logSpread, Double.class, "Document request"))
+        .isCloseTo(0.87, within(0.08));
+    assertThat(jdbcTemplate.queryForObject(noShowShare, Double.class))
+        .isCloseTo(0.20, within(0.03));
   }
 
   @Test

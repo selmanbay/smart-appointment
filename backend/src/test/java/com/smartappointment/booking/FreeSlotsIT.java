@@ -60,8 +60,7 @@ class FreeSlotsIT {
     List<String> starts = JsonPath.read(body, "$[*].start");
     List<Integer> remainingCapacities = JsonPath.read(body, "$[*].remainingCapacity");
     assertThat(starts).hasSize(SLOTS_IN_A_DEMO_DAY - bookedOn(maya, nextMonday));
-    assertThat(starts.getFirst())
-        .isIn(nextMonday + "T09:00:00" + offset, nextMonday + "T09:30:00" + offset);
+    assertThat(starts.getFirst()).isGreaterThanOrEqualTo(nextMonday + "T09:00:00" + offset);
     assertThat(starts).allMatch(start -> start.endsWith(offset));
     assertThat(starts)
         .doesNotContain(nextMonday + "T12:00:00" + offset, nextMonday + "T16:00:00" + offset);

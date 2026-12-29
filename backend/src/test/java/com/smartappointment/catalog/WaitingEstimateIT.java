@@ -39,6 +39,7 @@ class WaitingEstimateIT {
   private long owner;
   private long customer;
   private String path;
+  private long completedAdvisingServices;
 
   @BeforeEach
   void setUp() {
@@ -48,11 +49,14 @@ class WaitingEstimateIT {
     path =
         "/api/v1/organizations/%d/waiting-estimate"
             .formatted(number("SELECT org_id FROM app_user WHERE user_id = " + owner));
+    completedAdvisingServices =
+        number("SELECT completed_count FROM service WHERE name = 'Academic advising'");
   }
 
   @AfterEach
   void restoreTheDefaults() throws Exception {
     api.call(HttpMethod.PUT, path, owner, DEFAULTS);
+    setCompletedAdvisingServices(completedAdvisingServices);
   }
 
   @Test
@@ -68,18 +72,21 @@ class WaitingEstimateIT {
     assertThat(decimal(estimate, "$.services[0].servicesPerHour")).isBetween(1.5, 2.4);
     assertThat((String) JsonPath.read(estimate, "$.services[0].distribution"))
         .isIn("GAMMA", "LOGNORMAL");
-    assertThat(decimal(estimate, "$.services[0].noShowRate")).isBetween(0.01, 0.2);
-    assertThat((Boolean) JsonPath.read(estimate, "$.services[1].isEstimateReady")).isFalse();
-    assertThat((Object) JsonPath.read(estimate, "$.services[1].distribution")).isNull();
+    assertThat(decimal(estimate, "$.services[0].noShowRate")).isBetween(0.15, 0.25);
+    assertThat((String) JsonPath.read(estimate, "$.services[1].distribution"))
+        .isEqualTo("LOGNORMAL");
   }
 
   @Test
   void aLongerTrainingHidesTheEstimatesAndRanksStaffByTheirBookings() throws Exception {
     assertThat(adviceForNextMonday()).doesNotContain("Fewest bookings");
+    setCompletedAdvisingServices(100);
 
     String settings = "{\"lastServiceWeight\":0.1,\"trainingServices\":500}";
     assertThat(api.call(HttpMethod.PUT, path, owner, settings).getStatus()).isEqualTo(200);
 
+    String estimate = api.call(HttpMethod.GET, path, owner, null).getContentAsString();
+    assertThat((Boolean) JsonPath.read(estimate, "$.services[0].isEstimateReady")).isFalse();
     String options = adviceForNextMonday();
     assertThat((List<Object>) JsonPath.read(options, "$[*].estimatedWaitMinutes"))
         .containsOnlyNulls();
@@ -87,6 +94,16 @@ class WaitingEstimateIT {
         .isEqualTo("Fewest bookings");
     assertThat((Integer) JsonPath.read(options, "$[0].bookedSlots"))
         .isLessThanOrEqualTo(JsonPath.read(options, "$[1].bookedSlots"));
+  }
+
+  @Test
+  void aServiceWithoutCompletedAppointmentsHasNoDistributionYet() throws Exception {
+    setCompletedAdvisingServices(0);
+
+    String estimate = api.call(HttpMethod.GET, path, owner, null).getContentAsString();
+
+    assertThat((Boolean) JsonPath.read(estimate, "$.services[0].isEstimateReady")).isFalse();
+    assertThat((Object) JsonPath.read(estimate, "$.services[0].distribution")).isNull();
   }
 
   @Test
@@ -125,6 +142,11 @@ class WaitingEstimateIT {
     MockHttpServletResponse removed = patch(staffPath, "{\"photoUrl\":\"\"}");
     assertThat((Object) JsonPath.read(removed.getContentAsString(), "$.photoUrl")).isNull();
     patch(staffPath, "{\"photoUrl\":\"/staff/daniel-brooks.jpg\"}");
+  }
+
+  private void setCompletedAdvisingServices(long completed) {
+    jdbcTemplate.update(
+        "UPDATE service SET completed_count = ? WHERE name = 'Academic advising'", completed);
   }
 
   private int putStatus(String settings) throws Exception {

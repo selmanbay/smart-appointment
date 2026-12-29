@@ -96,8 +96,8 @@ Never edit a merged migration; add `V2__...`.
 |---|---|
 | System admin | `admin@example.com` |
 | Organization owner | `hannah.reid@example.com` |
-| Staff | `maya.chen@example.com`, `daniel.brooks@example.com` |
-| Customer | `alex.morgan@example.com` (and four more customers) |
+| Staff | `maya.chen@example.com`, `daniel.brooks@example.com`, `marcus.osei@example.com`, `leila.haddad@example.com` (advising), `grace.lin@example.com` (documents) |
+| Customer | `alex.morgan@example.com` (and 119 more customers) |
 
 These demo accounts use the fake password `demo-password-2026` (local only). For quick manual tests there are also simple logins, one per role, all with the fake password `123456`:
 
@@ -108,4 +108,14 @@ These demo accounts use the fake password `demo-password-2026` (local only). For
 | Organization owner | `owner@example.com` |
 | System admin | `admin2@example.com` |
 
-The simple logins are added in a separate block, so an existing local database gets them on the next `make up` without a reset; they start with no appointments. Appointments are generated relative to the day the database is created: two weeks of completed history with recorded service times and the next working week of bookings. For a fresh demo day run `make db-reset` and then `make up`.
+The simple logins are added in a separate block, so an existing local database gets them on the next `make up` without a reset; they start with no appointments. Appointments are generated relative to the day the database is created: twelve weeks of history with recorded service times and the next seven days of bookings. For a fresh demo day run `make db-reset` and then `make up`.
+
+All people and appointments are made up. Three rates come from public data sets, so the learned distributions and the analytics look realistic; the minutes are scaled to our planned durations, and no rows of the data sets are in this repository (they are records of real people):
+
+| Rate | Value | Source |
+|---|---|---|
+| Spread of advising times | lognormal, standard deviation of the logarithm 0.44 | [Outpatient clinic, 6,637 consultations](https://doi.org/10.5281/zenodo.7484205) (Feng et al., 2022) |
+| Spread of document request times | lognormal, 0.87 | ["Anonymous Bank" call center, 238,288 regular calls](https://seelab.net.technion.ac.il/data/) (SEE Lab, Technion) |
+| No-show share | 20 % | [110,527 medical appointments](https://www.kaggle.com/datasets/joniarroba/noshowappointments) (Hoppen, 2017) |
+
+The shares of cancelled appointments (5 %) and of taken slots (65 % in the past, about 57 % in the coming days) are assumptions.

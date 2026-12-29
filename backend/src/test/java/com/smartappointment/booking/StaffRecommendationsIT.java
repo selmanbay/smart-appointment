@@ -39,7 +39,7 @@ class StaffRecommendationsIT {
   @Autowired private JdbcTemplate jdbcTemplate;
 
   @Test
-  void ranksBothAdvisorsForNextMondayAndRecommendsTheFirst() throws Exception {
+  void ranksTheAdvisorsForNextMondayAndRecommendsTheFirst() throws Exception {
     LocalDate nextMonday =
         LocalDate.now(ZoneId.of("Europe/Istanbul")).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
     Long advising =
@@ -64,10 +64,11 @@ class StaffRecommendationsIT {
     List<Integer> waits = JsonPath.read(body, "$[*].estimatedWaitMinutes");
     List<Integer> totalSlots = JsonPath.read(body, "$[*].totalSlots");
     List<Object> ratings = JsonPath.read(body, "$[*].meanRating");
-    assertThat(names).containsExactlyInAnyOrder("Maya Chen", "Daniel Brooks");
-    assertThat(ranks).containsExactly(1, 2);
-    assertThat(recommended).containsExactly(true, false);
-    assertThat(waits.get(0)).isLessThanOrEqualTo(waits.get(1));
+    assertThat(names)
+        .containsExactlyInAnyOrder("Maya Chen", "Daniel Brooks", "Marcus Osei", "Leila Haddad");
+    assertThat(ranks).containsExactly(1, 2, 3, 4);
+    assertThat(recommended).containsExactly(true, false, false, false);
+    assertThat(waits).isSorted();
     assertThat(totalSlots).containsOnly(12);
     assertThat(ratings).doesNotContainNull();
     assertThat((String) JsonPath.read(body, "$[0].recommendationReason"))
