@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Appointment } from '../../api/types';
 import { renderWithTheme } from '../../test/renderWithTheme';
-import { AppointmentCard } from './AppointmentCard';
 import { FeedbackForm } from './FeedbackForm';
+import { PastAppointment } from './PastAppointment';
 
 const COMPLETED: Appointment = {
   appointmentId: 107,
@@ -57,10 +57,10 @@ describe('FeedbackForm (UC-7)', () => {
   });
 });
 
-describe('AppointmentCard feedback line', () => {
+describe('PastAppointment rating', () => {
   it('offers a rating for a completed appointment without one', async () => {
     const onRate = vi.fn();
-    renderWithTheme(<AppointmentCard appointment={COMPLETED} onRate={onRate} />);
+    renderWithTheme(<PastAppointment appointment={COMPLETED} onRate={onRate} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Rate appointment' }));
 
@@ -68,14 +68,18 @@ describe('AppointmentCard feedback line', () => {
   });
 
   it('does not offer a second rating', () => {
-    renderWithTheme(<AppointmentCard appointment={{ ...COMPLETED, hasFeedback: true }} />);
+    renderWithTheme(
+      <PastAppointment appointment={{ ...COMPLETED, hasFeedback: true }} onRate={vi.fn()} />,
+    );
 
-    expect(screen.getByText('You rated this appointment.')).toBeInTheDocument();
+    expect(screen.getByText('Rated')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Rate appointment' })).not.toBeInTheDocument();
   });
 
   it('does not offer a rating before the appointment is completed', () => {
-    renderWithTheme(<AppointmentCard appointment={{ ...COMPLETED, status: 'NO_SHOW' }} />);
+    renderWithTheme(
+      <PastAppointment appointment={{ ...COMPLETED, status: 'NO_SHOW' }} onRate={vi.fn()} />,
+    );
 
     expect(screen.queryByRole('button', { name: 'Rate appointment' })).not.toBeInTheDocument();
   });

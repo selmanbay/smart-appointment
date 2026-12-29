@@ -3,42 +3,45 @@ import {
   useQuery,
   useQueryClient,
   type UseMutationResult,
-  type UseQueryResult,
 } from '@tanstack/react-query';
 import { useState } from 'react';
-import {
-  bookAppointment,
-  listServices,
-  listSlots,
-  listStaffOptions,
-} from '../../api/appointmentsApi';
+import { bookAppointment, listServices } from '../../api/appointmentsApi';
 import { DEFAULT_ORGANIZATION_ID } from '../../api/httpClient';
 import type { Appointment, BookingRequest, Service, Slot, StaffOption } from '../../api/types';
+import { toDay } from '../../components/schedule/days';
+import { useBookingWindow, type BookingWindow } from '../../components/schedule/useBookingWindow';
 
-export type BookingStepId = 'service' | 'date' | 'schedule' | 'summary';
+export interface BookingChoice {
+  service: Service | null;
+  staff: StaffOption | null;
+  slot: Slot | null;
+}
 
 export interface BookingForm {
-  activeStep: BookingStepId;
-  setActiveStep: (step: BookingStepId) => void;
-  serviceId: number | null;
+  services: Service[];
+  choice: BookingChoice;
+  /** The day in view in the date and time step. */
+  day: string;
   chooseService: (serviceId: number) => void;
-  day: string | null;
+  chooseStaff: (staff: StaffOption) => void;
   chooseDay: (day: string) => void;
-  chosenStaffId: number | null;
-  chooseStaff: (staffId: number) => void;
-  clearStaff: () => void;
-  slotStart: string | null;
-  chooseSlot: (start: string) => void;
-  clearSlot: () => void;
-  services: UseQueryResult<Service[]>;
-  staffOptions: UseQueryResult<StaffOption[]>;
-  slots: UseQueryResult<Slot[]>;
+  chooseSlot: (slot: Slot) => void;
+  reopenService: () => void;
+  reopenStaff: () => void;
+  reopenTime: () => void;
+  bookingWindow: BookingWindow;
   booking: UseMutationResult<Appointment, Error, BookingRequest>;
 }
 
-function useBookingMutation(
-  onConflict: () => void,
-): UseMutationResult<Appointment, Error, BookingRequest> {
+function useServices(): Service[] {
+  const { data: services = [] } = useQuery({
+    queryKey: ['services', DEFAULT_ORGANIZATION_ID],
+    queryFn: () => listServices(DEFAULT_ORGANIZATION_ID),
+  });
+  return services;
+}
+
+function useBookingMutation(): UseMutationResult<Appointment, Error, BookingRequest> {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: bookAppointment,
@@ -47,80 +50,53 @@ function useBookingMutation(
       await queryClient.invalidateQueries({ queryKey: ['slots'] });
     },
     onError: async () => {
-      onConflict();
       await queryClient.invalidateQueries({ queryKey: ['slots'] });
       await queryClient.invalidateQueries({ queryKey: ['staff-options'] });
     },
   });
 }
 
-function useBookingQueries(serviceId: number | null, day: string | null, staffId: number | null) {
-  const services = useQuery({
-    queryKey: ['services', DEFAULT_ORGANIZATION_ID],
-    queryFn: () => listServices(DEFAULT_ORGANIZATION_ID),
-  });
-  const staffOptions = useQuery({
-    queryKey: ['staff-options', serviceId, day],
-    queryFn: () => listStaffOptions(serviceId ?? 0, day ?? ''),
-    enabled: serviceId !== null && day !== null,
-  });
-  const slots = useQuery({
-    queryKey: ['slots', staffId, serviceId, day],
-    queryFn: () => listSlots(staffId ?? 0, serviceId ?? 0, day ?? ''),
-    enabled: staffId !== null && serviceId !== null && day !== null,
-  });
-  return { services, staffOptions, slots };
-}
-
-function useBookingSelection() {
-  const [activeStep, setActiveStep] = useState<BookingStepId>('service');
+/** The choices of one booking. Reopening a step drops its choice and every later one. */
+export function useBookingForm(): BookingForm {
   const [serviceId, setServiceId] = useState<number | null>(null);
-  const [day, setDay] = useState<string | null>(null);
-  const [chosenStaffId, setChosenStaffId] = useState<number | null>(null);
-  const [slotStart, setSlotStart] = useState<string | null>(null);
+  const [staff, setStaff] = useState<StaffOption | null>(null);
+  const [chosenDay, setChosenDay] = useState<string | null>(null);
+  const [slot, setSlot] = useState<Slot | null>(null);
+  const services = useServices();
+  const bookingWindow = useBookingWindow(serviceId);
+
+  const reopenTime = (): void => {
+    setSlot(null);
+  };
+  const reopenStaff = (): void => {
+    setStaff(null);
+    setChosenDay(null);
+    reopenTime();
+  };
 
   return {
-    activeStep,
-    setActiveStep,
-    serviceId,
-    day,
-    chosenStaffId,
-    slotStart,
-    chooseService: (nextServiceId: number) => {
-      setServiceId(nextServiceId);
-      setChosenStaffId(null);
-      setSlotStart(null);
-      setActiveStep('date');
+    services,
+    choice: {
+      service: services.find((candidate) => candidate.serviceId === serviceId) ?? null,
+      staff,
+      slot,
     },
-    chooseDay: (nextDay: string) => {
-      setDay(nextDay);
-      setChosenStaffId(null);
-      setSlotStart(null);
-      setActiveStep('schedule');
+    day: chosenDay ?? findNextFreeDay(staff) ?? bookingWindow.firstDay,
+    chooseService: setServiceId,
+    chooseStaff: setStaff,
+    chooseDay: setChosenDay,
+    chooseSlot: setSlot,
+    reopenService: () => {
+      setServiceId(null);
+      reopenStaff();
     },
-    chooseStaff: (nextStaffId: number) => {
-      setChosenStaffId(nextStaffId);
-      setSlotStart(null);
-    },
-    clearStaff: () => {
-      setChosenStaffId(null);
-      setSlotStart(null);
-    },
-    chooseSlot: (nextStart: string) => {
-      setSlotStart(nextStart);
-      setActiveStep('summary');
-    },
-    clearSlot: () => {
-      setSlotStart(null);
-      setActiveStep('schedule');
-    },
+    reopenStaff,
+    reopenTime,
+    bookingWindow,
+    booking: useBookingMutation(),
   };
 }
 
-/** Progressive booking sequence: Service -> Date -> Staff & Time (side-by-side) -> Confirm. */
-export function useBookingForm(): BookingForm {
-  const selection = useBookingSelection();
-  const queries = useBookingQueries(selection.serviceId, selection.day, selection.chosenStaffId);
-  const booking = useBookingMutation(selection.clearSlot);
-  return { ...selection, ...queries, booking };
+function findNextFreeDay(staff: StaffOption | null): string | null {
+  return staff === null || staff.nextFreeTime === '' ? null : toDay(staff.nextFreeTime);
 }

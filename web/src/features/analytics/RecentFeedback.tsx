@@ -1,11 +1,11 @@
-import { Divider, Group, Rating, Stack, Text } from '@mantine/core';
+import { Rating, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { listFeedback } from '../../api/feedbackApi';
 import { DEFAULT_ORGANIZATION_ID } from '../../api/httpClient';
+import type { Feedback } from '../../api/types';
 import { formatDay } from '../../components/format';
-import { Panel } from '../../components/layout/Panel';
 
-const SHOWN = 5;
+const SHOWN = 6;
 
 /** UC-15: the latest customer ratings, newest first. */
 export function RecentFeedback({
@@ -17,38 +17,25 @@ export function RecentFeedback({
   });
   const latest = (feedback.data ?? []).slice(0, SHOWN);
   if (latest.length === 0) {
-    return (
-      <Panel>
-        <Text c="dimmed">No ratings yet. Customers can rate completed appointments.</Text>
-      </Panel>
-    );
+    return <Text c="dimmed">No ratings yet. Customers can rate completed appointments.</Text>;
   }
   return (
-    <Panel>
-      <Stack gap="md">
-        {latest.map((rating, index) => (
-          <Stack key={rating.feedbackId} gap="md">
-            {index > 0 && <Divider />}
-            <Stack gap="xs">
-              <Group justify="space-between" wrap="wrap">
-                <Text fw={600} size="sm">
-                  {rating.serviceName} with {rating.staffName}
-                </Text>
-                <Rating
-                  value={rating.rating}
-                  readOnly
-                  size="sm"
-                  aria-label={`${String(rating.rating)} of 5`}
-                />
-              </Group>
-              {rating.comment !== null && <Text size="sm">{rating.comment}</Text>}
-              <Text size="xs" c="dimmed">
-                {formatDay(rating.createdAt)}
-              </Text>
-            </Stack>
-          </Stack>
-        ))}
-      </Stack>
-    </Panel>
+    <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing={48} verticalSpacing={36}>
+      {latest.map((entry) => (
+        <FeedbackEntry key={entry.feedbackId} entry={entry} />
+      ))}
+    </SimpleGrid>
+  );
+}
+
+function FeedbackEntry({ entry }: Readonly<{ entry: Feedback }>): React.JSX.Element {
+  return (
+    <Stack gap="xs">
+      <Rating value={entry.rating} readOnly aria-label={`${String(entry.rating)} of 5`} />
+      {entry.comment !== null && <Text size="lg">{entry.comment}</Text>}
+      <Text size="sm" c="dimmed">
+        {entry.serviceName} with {entry.staffName}, {formatDay(entry.createdAt)}
+      </Text>
+    </Stack>
   );
 }

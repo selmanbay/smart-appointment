@@ -125,7 +125,7 @@ export function AssignServicesModal({
     <Modal
       opened={member !== null}
       onClose={onClose}
-      title={member === null ? 'Assign services' : `Services · ${member.fullName}`}
+      title={member === null ? 'Assign services' : `Services of ${member.fullName}`}
       centered
     >
       <Stack gap="md">

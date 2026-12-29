@@ -5,16 +5,9 @@ import { useState, type ChangeEvent } from 'react';
 import { createScheduleChangeRequest } from '../../api/scheduleApi';
 import { Panel } from '../../components/layout/Panel';
 import { Section } from '../../components/layout/Section';
+import { WEEKDAYS } from './workingDayDraft';
 
-const DAY_OPTIONS = [
-  { value: '1', label: 'Monday' },
-  { value: '2', label: 'Tuesday' },
-  { value: '3', label: 'Wednesday' },
-  { value: '4', label: 'Thursday' },
-  { value: '5', label: 'Friday' },
-  { value: '6', label: 'Saturday' },
-  { value: '7', label: 'Sunday' },
-];
+const DAY_OPTIONS = WEEKDAYS.map(({ value, label }) => ({ value: String(value), label }));
 
 function useSubmitScheduleRequest(staffId: number) {
   return useMutation({
@@ -22,7 +15,7 @@ function useSubmitScheduleRequest(staffId: number) {
       createScheduleChangeRequest(staffId, payload),
     onSuccess: (created) => {
       notifications.show({
-        title: 'Request submitted',
+        title: 'Request sent',
         message: `Waiting for owner approval (${String(created.conflictingAppointmentCount)} conflicting bookings).`,
       });
     },
@@ -45,7 +38,7 @@ export function ScheduleChangeRequestCard({
   };
 
   return (
-    <Section title="Request schedule change">
+    <Section title="Ask the owner for a change">
       <Panel>
         <Group align="flex-end" wrap="wrap" gap="sm">
           <Select
@@ -72,7 +65,7 @@ export function ScheduleChangeRequestCard({
               submitMutation.mutate({ dayOfWeek: Number(dayOfWeek), newStartTime, newEndTime });
             }}
           >
-            Submit request
+            Send request
           </Button>
         </Group>
       </Panel>

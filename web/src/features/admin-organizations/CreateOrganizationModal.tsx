@@ -1,12 +1,11 @@
-import { Button, ColorInput, Group, Modal, Stack, TextInput } from '@mantine/core';
+import { Button, Group, Modal, Stack, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ChangeEvent, type SyntheticEvent } from 'react';
 import { createOrganization, updateOrganization } from '../../api/organizationsApi';
 import type { CreateOrganizationRequest } from '../../api/types';
-
-const BRAND_SWATCHES = ['#1f6b52', '#1d4e89', '#3b5266', '#8b2c40', '#9a5b13', '#5c3b73'];
-const DEFAULT_BRAND_COLOR = '#1f6b52';
+import { LogoField } from '../../components/organization-logo/LogoField';
+import { isPictureAddressValid } from '../../components/picture-address/pictureAddress';
 
 interface OrganizationDraft {
   name: string;
@@ -14,7 +13,7 @@ interface OrganizationDraft {
   timezone: string;
   ownerName: string;
   ownerEmail: string;
-  brandColor: string;
+  logoUrl: string;
 }
 
 const INITIAL_DRAFT: OrganizationDraft = {
@@ -23,12 +22,12 @@ const INITIAL_DRAFT: OrganizationDraft = {
   timezone: 'Europe/Istanbul',
   ownerName: '',
   ownerEmail: '',
-  brandColor: DEFAULT_BRAND_COLOR,
+  logoUrl: '',
 };
 
 interface CreatePayload {
   request: CreateOrganizationRequest;
-  brandColor: string;
+  logoUrl: string;
 }
 
 export function CreateOrganizationModal({
@@ -37,11 +36,9 @@ export function CreateOrganizationModal({
 }: Readonly<{ isOpen: boolean; onClose: () => void }>): React.JSX.Element {
   const queryClient = useQueryClient();
   const createMutation = useMutation({
-    mutationFn: async ({ request, brandColor }: CreatePayload) => {
+    mutationFn: async ({ request, logoUrl }: CreatePayload) => {
       const created = await createOrganization(request);
-      return updateOrganization(created.organizationId, {
-        terminology: { ...created.terminology, brandColor },
-      });
+      return logoUrl === '' ? created : updateOrganization(created.organizationId, { logoUrl });
     },
     onSuccess: async (created) => {
       notifications.show({
@@ -93,7 +90,7 @@ function CreateOrganizationForm({
         timezone: draft.timezone.trim(),
         owner: { fullName: draft.ownerName.trim(), email: draft.ownerEmail.trim() },
       },
-      brandColor: draft.brandColor,
+      logoUrl: draft.logoUrl,
     });
   };
 
@@ -103,8 +100,8 @@ function CreateOrganizationForm({
         draft={draft}
         isPending={isPending}
         onField={setField}
-        onColorChange={(brandColor) => {
-          setDraft((current) => ({ ...current, brandColor }));
+        onLogoChange={(logoUrl) => {
+          setDraft((current) => ({ ...current, logoUrl }));
         }}
         onClose={onClose}
       />
@@ -116,13 +113,13 @@ function OrganizationFormFields({
   draft,
   isPending,
   onField,
-  onColorChange,
+  onLogoChange,
   onClose,
 }: Readonly<{
   draft: OrganizationDraft;
   isPending: boolean;
   onField: (field: keyof OrganizationDraft) => (event: ChangeEvent<HTMLInputElement>) => void;
-  onColorChange: (color: string) => void;
+  onLogoChange: (logoUrl: string) => void;
   onClose: () => void;
 }>): React.JSX.Element {
   return (
@@ -130,12 +127,7 @@ function OrganizationFormFields({
       <TextInput label="Organization name" required value={draft.name} onChange={onField('name')} />
       <TextInput label="Address (optional)" value={draft.address} onChange={onField('address')} />
       <TextInput label="Time zone" required value={draft.timezone} onChange={onField('timezone')} />
-      <ColorInput
-        label="Accent colour"
-        swatches={BRAND_SWATCHES}
-        value={draft.brandColor}
-        onChange={onColorChange}
-      />
+      <LogoField logoUrl={draft.logoUrl} onChange={onLogoChange} />
       <TextInput
         label="Owner full name"
         required
@@ -153,7 +145,7 @@ function OrganizationFormFields({
         <Button variant="default" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" loading={isPending}>
+        <Button type="submit" disabled={!isPictureAddressValid(draft.logoUrl)} loading={isPending}>
           Create organization
         </Button>
       </Group>

@@ -4,7 +4,7 @@ const DAYS_SHOWN = 7;
 const WEEKEND_DAYS = [0, 6];
 
 /** The next working days, as YYYY-MM-DD. Prototype only: replaced by the organization's working hours from the API. */
-export function upcomingWorkingDays(): string[] {
+function upcomingWorkingDays(): string[] {
   const days: string[] = [];
   let candidate = dayjs().startOf('day');
   while (days.length < DAYS_SHOWN) {

@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Smart Appointment</title>
+    <script>
+      // Before the first paint, so a page opened in dark mode does not flash white.
+      const colorScheme = localStorage.getItem('mantine-color-scheme-value') ?? 'light';
+      document.documentElement.dataset.mantineColorScheme = colorScheme;
+    </script>
   </head>
   <body>
     <div id="root"></div>

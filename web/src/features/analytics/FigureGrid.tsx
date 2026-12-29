@@ -1,18 +1,20 @@
-import { Divider, Group, Progress, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Grid, Group, Stack, Text } from '@mantine/core';
 import type { AnalyticsFigures } from '../../api/types';
-import { formatMeanMinutes, formatPercent, formatRating } from '../../components/format';
-import { Panel } from '../../components/layout/Panel';
-
-const NOT_MEASURED = 'Not measured';
+import { formatCount, formatPercent, formatRate, formatRating } from '../../components/format';
+import { Rows } from '../../components/layout/Rows';
+import { WaitComparison } from './WaitComparison';
 
 interface Figure {
   label: string;
   value: string;
-  detail: string;
-  progress?: number;
+  detail?: string;
 }
 
-function countFigures(total: AnalyticsFigures): Figure[] {
+function describeRate(perHour: number | null): string {
+  return perHour === null ? 'Not measured' : formatRate(perHour);
+}
+
+function buildFigures(total: AnalyticsFigures): Figure[] {
   return [
     {
       label: 'Booked',
@@ -20,96 +22,60 @@ function countFigures(total: AnalyticsFigures): Figure[] {
       detail: `${String(total.completed)} completed`,
     },
     {
-      label: 'Cancellation rate',
+      label: 'Working time booked',
+      value: total.occupancy === null ? 'Not measured' : formatPercent(total.occupancy),
+    },
+    { label: 'Arrivals per hour', value: describeRate(total.arrivalsPerHour) },
+    { label: 'Served per hour', value: describeRate(total.servicesPerHour) },
+    {
+      label: 'Cancelled',
       value: formatPercent(total.cancellationRate),
-      detail: `${String(total.cancelled)} cancelled`,
+      detail: formatCount(total.cancelled, 'appointment'),
     },
     {
-      label: 'No-show rate',
+      label: 'No-shows',
       value: formatPercent(total.noShowRate),
-      detail: `${String(total.noShows)} no-shows`,
+      detail: formatCount(total.noShows, 'appointment'),
     },
     {
-      label: 'Occupancy',
-      value: total.occupancy === null ? NOT_MEASURED : formatPercent(total.occupancy),
-      detail: 'Booked share of working time',
-      progress: total.occupancy === null ? undefined : total.occupancy * 100,
-    },
-  ];
-}
-
-function minutesOrNotMeasured(minutes: number | null, prefix = ''): string {
-  return minutes === null ? NOT_MEASURED : `${prefix}${formatMeanMinutes(minutes)}`;
-}
-
-/** Measured against estimated waiting time: how well SRS Eq. 4 predicted the wait. */
-function waitFigures(total: AnalyticsFigures): Figure[] {
-  return [
-    {
-      label: 'Mean wait',
-      value: minutesOrNotMeasured(total.meanWaitMinutes),
-      detail: 'From check-in to service start',
-    },
-    {
-      label: 'Estimated wait',
-      value: minutesOrNotMeasured(total.meanEstimatedWaitMinutes),
-      detail: 'What the system predicted for the same visits',
-    },
-    {
-      label: 'Estimate error',
-      value: minutesOrNotMeasured(total.meanEstimationErrorMinutes, '± '),
-      detail: 'Mean gap between estimate and measured wait',
-    },
-    {
-      label: 'Mean rating',
+      label: 'Rating',
       value: total.meanRating === null ? 'No ratings yet' : formatRating(total.meanRating),
-      detail: 'From customer feedback',
     },
   ];
 }
 
-function FigureRow({
-  title,
-  figures,
-}: Readonly<{ title: string; figures: Figure[] }>): React.JSX.Element {
+/** UC-15: the organization's totals for the period, the waiting time first. */
+export function FigureGrid({ total }: Readonly<{ total: AnalyticsFigures }>): React.JSX.Element {
   return (
-    <Stack gap="xs">
-      <Text size="xs" fw={600} c="dimmed" tt="uppercase">
-        {title}
-      </Text>
-      <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="md">
-        {figures.map((figure) => (
-          <Panel key={figure.label}>
-            <Stack gap="xs" justify="space-between" h="100%">
-              <Group justify="space-between" align="center">
-                <Text size="xs" fw={500} c="dimmed">
-                  {figure.label}
-                </Text>
-              </Group>
-              <Text size="xl" fw={600} ff="monospace">
-                {figure.value}
-              </Text>
-              {figure.progress !== undefined && (
-                <Progress value={figure.progress} size="xs" radius="xl" aria-label={figure.label} />
-              )}
-              <Text size="xs" c="dimmed">
-                {figure.detail}
-              </Text>
-            </Stack>
-          </Panel>
-        ))}
-      </SimpleGrid>
-    </Stack>
+    <Grid gap={{ base: 32, md: 64 }} align="center">
+      <Grid.Col span={{ base: 12, md: 7 }}>
+        <WaitComparison total={total} />
+      </Grid.Col>
+      <Grid.Col span={{ base: 12, md: 5 }}>
+        <Rows isCompact>
+          {buildFigures(total).map((figure) => (
+            <FigureRow key={figure.label} figure={figure} />
+          ))}
+        </Rows>
+      </Grid.Col>
+    </Grid>
   );
 }
 
-/** UC-15: the organization's totals for the period, grouped by volume and waiting accuracy. */
-export function FigureGrid({ total }: Readonly<{ total: AnalyticsFigures }>): React.JSX.Element {
+function FigureRow({ figure }: Readonly<{ figure: Figure }>): React.JSX.Element {
   return (
-    <Stack gap="md">
-      <FigureRow title="Volume and occupancy" figures={countFigures(total)} />
-      <Divider />
-      <FigureRow title="Waiting time and feedback" figures={waitFigures(total)} />
-    </Stack>
+    <Group justify="space-between" wrap="nowrap" mih={68}>
+      <Stack gap={0}>
+        <Text>{figure.label}</Text>
+        {figure.detail !== undefined && (
+          <Text size="sm" c="dimmed">
+            {figure.detail}
+          </Text>
+        )}
+      </Stack>
+      <Text fz={26} fw={600} lts="-0.01em" ta="right">
+        {figure.value}
+      </Text>
+    </Group>
   );
 }

@@ -1,0 +1,52 @@
+.scale {
+  position: relative;
+  height: 18px;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.scale > span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 40px;
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-gray-1);
+}
+
+.span {
+  position: absolute;
+  display: flex;
+  overflow: hidden;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 10px;
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-accent-1);
+  color: var(--mantine-color-accent-8);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+@media (max-width: 48em) {
+  .span {
+    padding-inline: 6px;
+    font-size: var(--mantine-font-size-xs);
+  }
+
+  /* Morning and afternoon are too short for four times; the outer two say when the day runs. */
+  .span:not(:first-child) > span:first-child,
+  .span:not(:last-child) > span:last-child {
+    display: none;
+  }
+
+  .span:not(:first-child) {
+    justify-content: flex-end;
+  }
+}

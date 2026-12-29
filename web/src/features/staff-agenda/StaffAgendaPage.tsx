@@ -1,135 +1,78 @@
-import { ActionIcon, Badge, Button, Group, Text } from '@mantine/core';
-import { DatePickerInput } from '@mantine/dates';
-import { IconCalendar, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
-import dayjs from 'dayjs';
-import { Columns } from '../../components/layout/Columns';
+import { Box, Grid, Text } from '@mantine/core';
+import { useRef } from 'react';
+import { DayStepper } from '../../components/DayStepper';
 import { Page } from '../../components/layout/Page';
-import { Section } from '../../components/layout/Section';
-import { useSession } from '../../components/session/SessionContext';
+import { ProfilePhoto } from '../../components/profile-photo/ProfilePhoto';
 import { AgendaList } from './AgendaList';
-import { AgendaSummary } from './AgendaSummary';
 import { AppointmentDetail } from './AppointmentDetail';
-import { useAgenda } from './useAgenda';
+import { StatusDialog } from './StatusDialog';
+import { useAgenda, type AgendaState } from './useAgenda';
+
+/** Below the fixed header, so the panel stays in view while the list scrolls. */
+const PANEL_TOP = 100;
+
+function describeDay({ workingHours, appointments, remaining }: AgendaState): string {
+  if (workingHours === null) {
+    return 'Day off';
+  }
+  const hours = `${workingHours.startTime}–${workingHours.endTime}`;
+  return appointments.length === 0
+    ? hours
+    : `${hours}, ${String(remaining.length)} of ${String(appointments.length)} still to come`;
+}
 
 export function StaffAgendaPage(): React.JSX.Element {
-  const { account } = useSession();
   const agenda = useAgenda();
-  const hoursNote =
-    agenda.workingHours === null
-      ? 'Day off'
-      : `${agenda.workingHours.startTime}–${agenda.workingHours.endTime}`;
-  const subtitle = `${dayjs(agenda.day).format('dddd, D MMMM YYYY')} · ${account?.fullName ?? ''}`;
 
   return (
     <Page
       title="Daily agenda"
-      subtitle={subtitle}
-      actions={
-        <AgendaDayControls
-          day={agenda.day}
-          hoursNote={hoursNote}
-          isDayOff={agenda.workingHours === null}
-          onChangeDay={agenda.setDay}
-        />
-      }
+      subtitle={describeDay(agenda)}
+      picture={<ProfilePhoto photoUrl={agenda.staffPhotoUrl} size={64} />}
+      actions={<DayStepper day={agenda.day} onChange={agenda.setDay} />}
     >
-      <AgendaSummary total={agenda.appointments.length} remaining={agenda.remaining} />
-      <Columns>
-        <Section title="Appointments" aside={`${String(agenda.appointments.length)} appointments`}>
-          <AgendaList
-            appointments={agenda.appointments}
-            selectedId={agenda.selected?.appointmentId ?? null}
-            onSelect={agenda.setSelectedId}
-          />
-        </Section>
-        <Section title="Appointment">
-          {agenda.selected === undefined ? (
-            <Text c="dimmed">Select an appointment to record its progress.</Text>
-          ) : (
-            <AppointmentDetail
-              appointment={agenda.selected}
-              isSaving={agenda.isSaving}
-              onChangeStatus={agenda.changeStatus}
-            />
-          )}
-        </Section>
-      </Columns>
+      {agenda.appointments.length === 0 ? (
+        <Text>No appointments on this day.</Text>
+      ) : (
+        <AgendaDay agenda={agenda} />
+      )}
+      <StatusDialog
+        pending={agenda.pending}
+        isSaving={agenda.isSaving}
+        onConfirm={agenda.recordStatus}
+        onClose={agenda.dropStatus}
+      />
     </Page>
   );
 }
 
-function AgendaDayControls({
-  day,
-  hoursNote,
-  isDayOff,
-  onChangeDay,
-}: Readonly<{
-  day: string;
-  hoursNote: string;
-  isDayOff: boolean;
-  onChangeDay: (nextDay: string) => void;
-}>): React.JSX.Element {
+/** The customer in hand beside the day; on a phone above it, and brought into view when picked. */
+function AgendaDay({ agenda }: Readonly<{ agenda: AgendaState }>): React.JSX.Element {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const { selected } = agenda;
   return (
-    <Group gap="xs" wrap="wrap">
-      <Badge color={isDayOff ? 'gray' : 'dark'} variant="light" size="lg">
-        {hoursNote}
-      </Badge>
-      <AgendaDateSwitcher day={day} onChangeDay={onChangeDay} />
-      <Button
-        variant="default"
-        size="sm"
-        onClick={() => {
-          onChangeDay(dayjs().format('YYYY-MM-DD'));
-        }}
-      >
-        Today
-      </Button>
-    </Group>
-  );
-}
-
-function AgendaDateSwitcher({
-  day,
-  onChangeDay,
-}: Readonly<{ day: string; onChangeDay: (nextDay: string) => void }>): React.JSX.Element {
-  const shiftDay = (delta: number): void => {
-    onChangeDay(dayjs(day).add(delta, 'day').format('YYYY-MM-DD'));
-  };
-  return (
-    <Group gap="xs" wrap="nowrap">
-      <ActionIcon
-        variant="default"
-        size="lg"
-        aria-label="Previous day"
-        onClick={() => {
-          shiftDay(-1);
-        }}
-      >
-        <IconChevronLeft size={16} />
-      </ActionIcon>
-      <DatePickerInput
-        aria-label="Select agenda date"
-        leftSection={<IconCalendar size={15} />}
-        valueFormat="ddd, D MMM"
-        size="sm"
-        w={150}
-        value={day}
-        onChange={(next) => {
-          if (next !== null) {
-            onChangeDay(next);
-          }
-        }}
-      />
-      <ActionIcon
-        variant="default"
-        size="lg"
-        aria-label="Next day"
-        onClick={() => {
-          shiftDay(1);
-        }}
-      >
-        <IconChevronRight size={16} />
-      </ActionIcon>
-    </Group>
+    <Grid gap={{ base: 28, md: 56 }}>
+      {selected !== undefined && (
+        <Grid.Col span={{ base: 12, md: 5 }} order={{ base: 1, md: 2 }}>
+          <Box ref={panelRef} pos={{ md: 'sticky' }} top={{ md: PANEL_TOP }}>
+            <AppointmentDetail
+              appointment={selected}
+              isSaving={agenda.isSaving}
+              onChangeStatus={agenda.askStatus}
+            />
+          </Box>
+        </Grid.Col>
+      )}
+      <Grid.Col span={{ base: 12, md: 7 }} order={{ base: 2, md: 1 }}>
+        <AgendaList
+          appointments={agenda.appointments}
+          selectedId={selected?.appointmentId ?? null}
+          onSelect={(appointmentId) => {
+            agenda.setSelectedId(appointmentId);
+            panelRef.current?.scrollIntoView({ block: 'center' });
+          }}
+        />
+      </Grid.Col>
+    </Grid>
   );
 }
