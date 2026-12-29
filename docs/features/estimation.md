@@ -23,6 +23,20 @@ In progress
 
 ## Log
 
+### 2026-12-29 · yusuf · backend
+
+- **Done:** The demo data follow rates of three public data sets: lognormal advising times with the spread of an outpatient clinic (standard deviation of the logarithm 0.44), lognormal document request times with the spread of a bank's call center (0.87) and 20 % no-shows. Only these rates are used; the minutes are scaled to our planned 30 and 15 minutes, and no rows of the data sets are in the repository. The seed now creates five named staff members, 120 customers, twelve weeks of history and seven days of bookings with at least four free slots per advisor and day. The simulation has one more row with the same rates (mean wait 37.5 to 9.7 min, overtime 49.3 to 14.8 min).
+- **Why:** The final report uses these sources, and the learned distributions and the analytics need realistic durations.
+- **State / next:** `./mvnw verify` passes (359 unit, slice and architecture tests, 49 integration tests), 19 pytest checks pass, and the web screens were checked with the new data. The seed was also run for every weekday. The shares of cancelled appointments (5 %) and taken slots (65 % past, about 57 % coming days) are assumptions. An existing local database keeps the old rows until `make db-reset`. Merge to `main` only after the report is submitted.
+- **Refs:** ADR-0023, `backend/README.md` (demo data), `scripts/queueing/README.md`
+
+### 2026-12-29 · yusuf · backend
+
+- **Done:** The SimPy simulation uses 14 slots of 30 minutes and a 30-minute mean service time instead of 21 slots of 20 minutes; the opening time stays 420 minutes. With exponential times appointments reduce the mean wait from 41.5 to 23.6 min and the mean overtime from 59.7 to 37.1 min. The 17 pytest checks pass; M/M/1 difference 1.7 %.
+- **Why:** The final report calculates with 30-minute appointments, and the repository has to give the same numbers.
+- **State / next:** SRS 2.6 and the unit tests of Eq. 1 and Eq. 2 keep the 20-minute examples of the SRS.
+- **Refs:** SRS 2.6, `scripts/queueing/README.md`
+
 ### 2026-12-28 · baris · backend, api
 
 - **Done:** The estimated wait uses the distribution of the service times, the no-show share and services already in progress, instead of adding up means. Each service learns from its completed appointments (weight `max(1/n, α)`) and picks exponential, gamma or lognormal by its data from 30 services on. No estimate is shown before the training number is reached; staff are then ordered by how full the day is. The owner reads and changes α and the training number at `/organizations/{id}/waiting-estimate`.
