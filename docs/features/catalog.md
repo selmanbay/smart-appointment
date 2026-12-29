@@ -20,6 +20,11 @@ In progress
 
 ## Log
 
+### 2026-12-28 · baris · backend, api
+
+- **Done:** A staff member can have a picture (`photoUrl`), set by the owner and shown to customers; empty text removes it. Each service stores what its completed appointments and no-shows teach (ADR-0023).
+- **Refs:** ADR-0023, UC-11
+
 ### 2026-12-19 · zanyar · backend
 
 - **Done:** Owner endpoints for services (`POST /organizations/{id}/services`, `PATCH /services/{id}`) and staff (`GET`/`POST /organizations/{id}/staff`, `PATCH /staff/{id}`, `PUT /staff/{id}/services`). A new staff member gets an invited account.

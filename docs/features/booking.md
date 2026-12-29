@@ -25,9 +25,41 @@ Testing
 - [ ] The SDD Activity 1 diagram does not show the Idempotency-Key: the code looks the key up before the rules and again right after the staff lock (ADR-0018). Add it to the diagram? (Selman)
 - [ ] `max_advance_days`: calendar days in the organization's time zone (today + N, whole day), or N × 24 hours from now? B6 uses calendar days. (Selman)
 - [ ] `max_active_per_user`: counted per service (the rule belongs to a service) or across all services? The demo data and B8 assume per service. (Selman)
-- [ ] `estimatedWaitMinutes` is rounded down to whole minutes. Is that what the web app expects? (Selman)
+- [x] `estimatedWaitMinutes` is rounded down to whole minutes. Is that what the web app expects? It is rounded to the nearest minute since ADR-0023.
 
 ## Log
+
+### 2026-12-28 · baris · backend
+
+- **Done:** A booking whose time is over without a check-in no longer delays the others and has no estimate. Before, the daily agenda counted such bookings as people still waiting and showed waits of several hours in the evening.
+- **Verified:** `./mvnw verify` (359 unit and slice tests, 46 integration tests); booked, moved and cancelled an appointment in the running app.
+- **Refs:** F9, ADR-0023
+
+### 2026-12-28 · baris · backend, api
+
+- **Done:** Slots, staff options and appointments carry the estimate of ADR-0023, rounded to the nearest minute, or `null` while the service is still learning. A no-show is counted for its service. Staff options and appointments carry the staff picture.
+- **Refs:** ADR-0023, UC-3, UC-8, UC-18
+
+### 2026-12-23 · baris · web
+
+- **Done:** Each staff row has exactly one estimated wait, with the time it applies to. The same list is used when rescheduling. The steps are one bar with the choices made (`StepBar`) instead of the drawn route with a pin. Rating stars are gray.
+- **Why:** Review by the team on 2026-12-22: the drawn route and the coloured blocks looked like a game. A scale with the estimates of the whole day was tried and left out: one estimate per person is enough to choose.
+- **State / next:** Verified with `StaffRanking.test.tsx`, `BookAppointmentPage.test.tsx`, lint, the type check and all web tests, and in the running app (360, 390, 820 and 1360px, light and dark) with saving blocked. Not tried on a real phone or with reduced motion.
+- **Refs:** UC-3, UC-4, UC-18, F5, F9
+
+### 2026-12-22 · baris · web
+
+- **Done:** All staff rows and all wait tiles have one colour and one size; the badge, the plum first row and the line "shortest wait first" are gone. After the server has saved a booking, the stub tears off the ticket and the appointments page opens. Each staff row shows the working hours of the chosen day, split at the break, from the existing `GET /staff/{staffId}/working-hours`; somebody who does not work that day is "Not working" instead of "Fully booked".
+- **Why:** The highlighted first row and the coloured tiles looked generated. The recommended person (UC-18) is still marked as number 1 of the ranking.
+- **State / next:** Verified with `BookAppointmentPage.test.tsx`, `StaffRanking.test.tsx`, lint, the type check and all web tests, and in the running app (desktop, tablet and phone width, light and dark) with saving blocked. Not tried on a real phone. With reduced motion the stub only fades.
+- **Refs:** UC-3, UC-18, UC-19, F5, F9
+
+### 2026-12-22 · baris · web
+
+- **Done:** Check-in, service start, completion, no-show and cancelling (customer and owner) are saved only after a confirmation that shows the appointment and its status before and after. The staff agenda used to save on the first press.
+- **Why:** Completed and no-show have no way back (SRS status order), so a slip of the finger was final.
+- **State / next:** Verified with `StaffAgendaPage.test.tsx`, `ConfirmDialog.test.tsx`, lint, the type check and all web tests, and in the running app (desktop and phone width, light and dark) with saving blocked: "no" sends nothing, "yes" sends one request, and an error leaves the question open. Not tried on a real phone.
+- **Refs:** UC-5, UC-8, UC-14
 
 ### 2026-12-22 · baris · backend
 
@@ -35,6 +67,20 @@ Testing
 - **Why:** A customer with nothing under Upcoming was refused with `ACTIVE_LIMIT_REACHED`, because an old appointment was still `BOOKED`.
 - **State / next:** Verified with `make backend-verify` (346 tests pass, one new) and in the running app: with an overdue open appointment the next booking is accepted, and the one after it is still refused. The API is unchanged.
 - **Refs:** F5, UC-3, UC-6, SRS 2.5
+
+### 2026-12-22 · baris · web
+
+- **Done:** The team schedule stays readable on a busy day: a 15-minute appointment is drawn at its true height, so neighbouring appointments no longer cover each other's names, and six staff members fit on a desktop screen. The seven-day view folds by day, with the first day open and the number of appointments on each day.
+- **Why:** With about 57 appointments a day the short blocks overlapped and the week was one very long list.
+- **State / next:** Verified with `TeamAppointmentList.test.tsx`, `npm run lint`, the type check, all web tests and in the running app (desktop and phone width). Not tried on a real phone.
+- **Refs:** UC-14
+
+### 2026-12-22 · baris · web
+
+- **Done:** Booking asks one question at a time: service, day, staff, time, confirm. The steps are drawn as the route of the floor plan with the choices made so far beside it; every step already taken can be opened again, and changing it clears only what depends on it. The day is chosen in a sliding month calendar. Staff are ranked from top to bottom by estimated wait, also on wide screens, with the first place larger and on solid plum. The wait is the largest text of each row, and every free time shows its own wait on a matching background. The last step repeats all choices with the wait before "Confirm appointment". Rescheduling uses the same calendar, ranking and times (`components/schedule/`). An open appointment is a ticket with the estimated wait on its stub, and the place is shown beside the tickets. The staff agenda is one line through the day with free time named and the wait of every customer who has not been served; the appointment in service is shown large with only its next allowed step.
+- **Why:** The estimated wait is the point of the product (F9), but it was small print, and the ranking could not be seen when staff stood side by side.
+- **State / next:** API, booking rules, ranking order and the estimate are unchanged. Booking and rescheduling were checked in the browser up to the request that is sent, with the answer simulated; no appointment was written. The demo data is almost empty, so most times show no wait; days with waits were checked with simulated numbers.
+- **Refs:** UC-3, UC-4, UC-6, UC-18, UC-19, F9
 
 ### 2026-12-19 · selman · web
 

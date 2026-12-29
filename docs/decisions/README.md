@@ -57,3 +57,5 @@ What we gain and lose, and what to watch out for from now on.
 | [0019](0019-analytics-period-and-occupancy.md) | Analytics counts appointments by scheduled start; occupancy uses capacity-weighted working time | Accepted |
 | [0020](0020-management-endpoints-accounts-and-schedule-changes.md) | Invited accounts get a mailed temporary password; schedule changes are orchestrated in booking | Accepted |
 | [0021](0021-capacitor-demo-shell.md) | The Android demo wraps the web client in a Capacitor shell | Proposed |
+| [0022](0022-service-duration-suggestion.md) | The owner is told when a service is booked for the wrong duration | Proposed |
+| [0023](0023-waiting-time-from-the-service-distribution.md) | The wait is estimated from the distribution of the service times | Proposed |

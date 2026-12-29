@@ -60,7 +60,7 @@ smart-appointment/
 │   └── src/
 │       ├── app/                     App root, routes, theme.ts (all visual values)
 │       ├── api/                     API client (fetch + CSRF + RFC 7807) and domain types
-│       ├── components/              layout/ (AppFrame, MobileBottomBar, Page, Section, Panel, Columns), StatusBadge, session/
+│       ├── components/              layout/ (AppFrame, TopNavigation, MobileBottomBar, Page, Section, Panel, Rows, Spotlight), steps/ (one question at a time), schedule/ (calendar, ranked staff, free times), wait/ (waiting time figure), timeline/ (a day along the hours), ticket/, confirm/ (question before a status change), profile-photo/, organization-logo/, picture-address/ (field for the address of a picture), color-scheme/ (light and dark), format.ts, StatusBadge, session/
 │       └── features/<screen-group>/ screens + colocated *.test.tsx (section 3)
 │
 ├── android/                         Kotlin + Jetpack Compose, after the MVP            [folders only]
@@ -125,7 +125,7 @@ One feature = one backend package, one or more web folders, one log file (ADR-00
 | Booking | F5, F6, F8, UC-3–6, UC-8, UC-14; working-hours changes and UC-10 approval (ADR-0020) | `booking/` | `features/booking/`, `features/my-appointments/`, `features/staff-agenda/`, `features/team-schedule/` | book, my appointments | [booking](features/booking.md) |
 | Estimation | F9, UC-18, UC-19 | `estimation/` (plain Java) | `features/booking/` | book | [estimation](features/estimation.md) |
 | Notification | F7, UC-17, UC-20 | `notification/` | — | push | [notification](features/notification.md) |
-| Analytics | F10, UC-15 | `analytics/` | `features/team-schedule/`, `features/analytics/` | — | [analytics](features/analytics.md) |
+| Analytics | F10, UC-15; duration suggestion (ADR-0022) | `analytics/` | `features/team-schedule/`, `features/analytics/` | — | [analytics](features/analytics.md) |
 | Feedback | F11, UC-7 | `feedback/` | `features/my-appointments/` | my appointments | [feedback](features/feedback.md) |
 
 Inside a backend feature package: `<Name>Controller` (HTTP only), `<Name>Service` (rules, transactions), `<Name>Repository`, entities, `dto/` (records). Features call each other's services, never repositories.

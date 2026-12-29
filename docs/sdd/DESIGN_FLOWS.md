@@ -144,7 +144,7 @@ classDiagram
   class WaitTimeEstimator {
     <<planned>>
     +projectedStarts(appointments, now) List~Duration~
-    +nextLearnedDuration(previous, actual) BigDecimal
+    +afterService(measured, weight) LearnedService
   }
   class NotificationSender {
     <<interface>>
@@ -235,18 +235,18 @@ stateDiagram-v2
 flowchart TD
   A([Customer picks a service and a date]) --> B[Find active staff who provide the service]
   B --> C[For each staff member: load the day's<br/>booked appointments in start order]
-  C --> D["Learned duration per service:<br/>d_l = learned_duration_min, or expected_duration_min if no history"]
-  D --> E["Eq. 4 for each appointment k:<br/>S_k = max(s_k, F_k-1), F_k = S_k + d_l,k<br/>F_0 = now (today) or opening time"]
-  E --> F[Estimated wait of the next free slot = S − s]
+  C --> D["Per service: distribution of the service time and no-show share<br/>(expected_duration_min if no history, ADR-0023)"]
+  D --> E["Eq. 4 with distributions, for each appointment k:<br/>F_k = max(s_k, F_k-1) + X_k if the customer comes, else F_k-1<br/>F_0 = now (today) or opening time"]
+  E --> F["Estimated wait of the next free slot = mean of max(0, F − s);<br/>none while the service is still learning"]
   F --> G{More staff?}
   G -- yes --> C
-  G -- no --> H[Sort by estimated wait]
+  G -- no --> H[Sort by estimated wait, or by booked share while there are no estimates]
   H --> I[Break ties by mean rating, no rating last]
   I --> J[Mark first as recommended:<br/>'Shortest estimated wait']
   J --> K([Return ranked StaffOption list])
 ```
 
-**Design rationale.** The estimate uses only the schedule and recorded service times (SRS 1.4.4), so it can be recomputed on every request and is never stored. Learned durations come from Eq. 3 (EWMA, α = 0.2), which reacts to recent runs without being thrown off by one long appointment. Ranking by wait and then rating follows the SRS; the customer can still choose another staff member, and the reason is shown on screen.
+**Design rationale.** The estimate uses only the schedule and recorded service times (SRS 1.4.4), so it can be recomputed on every request and is never stored. Learned durations come from Eq. 3 with the weight max(1/n, α), where the owner chooses α (default 0.05, ADR-0023). From 30 completed services on, the best fitting distribution of the service time is used. Ranking by wait and then rating follows the SRS; the customer can still choose another staff member, and the reason is shown on screen.
 
 ## 3. Process view: sequence diagrams
 
@@ -369,9 +369,9 @@ sequenceDiagram
   alt transition allowed (SRS 2.5)
     A->>DB: UPDATE status and timestamp (checked_in_at / service_start_at / service_end_at)
     opt status = COMPLETED
-      A->>E: nextLearnedDuration(previous, actual)
-      E-->>A: new learned duration (Eq. 3)
-      A->>DB: UPDATE service.learned_duration_min
+      A->>E: afterService(measured, weight)
+      E-->>A: new averages (Eq. 3)
+      A->>DB: UPDATE service averages
     end
     A-->>API: Appointment
     API-->>W: 200 updated

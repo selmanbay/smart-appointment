@@ -22,6 +22,26 @@ In progress
 
 ## Log
 
+### 2026-12-28 · baris · backend
+
+- **Done:** k6 load test repeated with the waiting estimate of ADR-0023 (500 users, 180 s hold, backend and database capped at 2 CPUs and 4 GB): reads p95 16 ms, bookings and reschedules p95 38 ms, 60 requests/s, 0 failures in 14,582 requests; capacity never exceeded in the race test.
+- **State / next:** The old code was not measured again under the same conditions, so this is not a before-and-after comparison with 2026-12-19.
+- **Refs:** SRS P1 and P2, ADR-0023, `backend/load-tests/README.md`
+
+### 2026-12-23 · baris · web
+
+- **Done:** Quieter look for all screens, replacing the one of 2026-12-22: white page and neutral grays, plum only for actions and choices, flat outlined surfaces, buttons without a lower edge, navigation and tabs as text with one gliding line. The sage page, the folder tabs, the plum blocks and the colours for waiting time are gone.
+- **Why:** Review by the team: the concept is good, but the colours and raised shapes looked like a game site.
+- **State / next:** Lint, format, type check and all web tests pass. Checked in the production build at 1360 and 390px for all four roles in light, and for the customer screens also at 360 and 820px and in dark. No horizontal page scroll.
+- **Refs:** ADR-0013, `docs/design/UI_GUIDELINES.md`
+
+### 2026-12-22 · baris · web
+
+- **Done:** New look from the shared theme, in light and dark. Plum as the only accent on a sage page with one white sheet; green, yellow and orange are kept for waiting time. The navigation is a row of folder tabs that grow out of the sheet, and a plum bar on phones; the header shows the organization name instead of the product name. Content lies straight on the sheet as rows, with at most one `Spotlight` per screen, instead of stacked cards. `palette.ts` holds the ramps of both schemes. `ColorSchemeSwitch` slides from sun to moon while the new scheme opens as a circle from it; the browser remembers the choice and the page starts in it without a flash. Buttons, choices and free times react like keys (feedback defined once in `theme.module.css`), 44px high on touch screens, reduced motion respected. Repeated subtitles and labels are gone.
+- **Why:** Feedback from the MVP demo: the interface looked generic. The charcoal theme of 2026-12-20 is replaced.
+- **State / next:** `Columns` is removed, nothing used it any more. Lint, format, type check and the web tests pass. Checked in a production build at 1360px and 390px for all four roles in light and dark: no horizontal page scroll, text contrast at least 4.5:1. The switch was measured over four presses in a row: the thumb moves without a jump in both directions. Not tried on a real phone; the APK has to be rebuilt to get the new look.
+- **Refs:** ADR-0013, `docs/design/UI_GUIDELINES.md`
+
 ### 2026-12-21 · baris · backend
 
 - **Done:** The demo organization in `R__demo_data.sql` uses `Asia/Nicosia` instead of `Europe/Istanbul`. The demo runs in Northern Cyprus (UTC+2 in winter) and the web client formats times in the device's zone, so with Istanbul every appointment showed one hour early on local devices: the agenda listed 08:30 under working hours 09:00-16:00, and e-mails gave a time one hour later than the app. Checked after `docker compose down -v` and `up -d --build`: the organization reads `Asia/Nicosia`, slots and staff recommendations come back as `09:00+02:00`, and a browser in UTC+2 shows Maya's 22 December booking at 09:30 under 09:00-16:00. `FreeSlotsIT` reads the seed and expected a fixed `+03:00`; it now takes the zone and offset from the demo organization's zone, so it also holds across daylight saving time. The other tests that read the seed use the zone only to pick the next weekday.

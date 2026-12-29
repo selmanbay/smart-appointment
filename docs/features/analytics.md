@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | SRS | F10 |
-| Use cases | UC-15 |
+| Use cases | UC-15, UC-12 (duration suggestion, ADR-0022) |
 | Backend | `backend/src/main/java/com/smartappointment/analytics/` |
 | Web | `web/src/features/team-schedule/` (summary), `web/src/features/analytics/` |
 | Android | — |
@@ -17,10 +17,28 @@ Testing
 ## Open questions
 
 - [ ] Should the system admin also read an organization's analytics? Now only its owner can (team).
+- [ ] Accept ADR-0022: 90 days, 30 appointments, three booked hours and a mean wait of at most five minutes (team).
 - [ ] Accept ADR-0019 (period, occupancy and estimate accuracy rules) (team).
 - [x] Should pytest for `scripts/queueing/` run in CI? Yes: `CI / queueing` runs it when `scripts/queueing/` changes (2026-12-21 platform log).
 
 ## Log
+
+### 2026-12-28 · baris · backend, api
+
+- **Done:** λ (`arrivalsPerHour`) and μ (`servicesPerHour`) in total and per staff member. The estimate accuracy replays the calculation customers see (ADR-0023).
+- **Refs:** ADR-0023, UC-15, SRS Eq. 2 and Eq. 4
+
+### 2026-12-22 · baris · web, backend, api
+
+- **Done:** Duration suggestion: the owner sees which service is booked for the wrong time, the longest wait now and with the suggested duration, and how many appointments that costs. Accepting it asks first, then changes the service, and can be taken back from the message that follows. New endpoint `listDurationSuggestions` (additive), calculated on request from the recorded service times; the waiting-time estimate is unchanged.
+- **Why:** Addition to the proposal: the product already estimates the wait, this removes its cause. Rules in ADR-0022.
+- **State / next:** The contract change belongs in its own PR first. In the local demo data it suggests 35 instead of 30 minutes for academic advising and 20 instead of 15 for document requests; these are demo records, not measurements.
+- **Refs:** UC-12, UC-15, SRS Eq. 4, ADR-0022
+
+### 2026-12-22 · baris · web
+
+- **Done:** The owner sees the waiting time first: estimated and measured wait as two bars on one scale with the mean difference below, on the only solid block of the screen. The other totals are rows beside it instead of eight equal cards. The team schedule marks the present time and colours appointments by service, with a legend; its seven-day view is a list grouped by day. The figures and the API are unchanged.
+- **Refs:** UC-15, F10
 
 ### 2026-12-19 · zanyar · api
 
