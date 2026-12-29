@@ -64,7 +64,7 @@ class AvailableTimeTest {
 
     assertThat(
             availableTime.byStaff(
-                List.of(new StaffMemberSummary(1L, "Maya Chen", "Advisor", 1)), period))
+                List.of(new StaffMemberSummary(1L, "Maya Chen", "Advisor", null, 1)), period))
         .containsEntry(1L, Duration.ofHours(7));
   }
 

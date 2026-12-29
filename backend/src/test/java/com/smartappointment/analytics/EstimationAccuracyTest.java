@@ -72,7 +72,8 @@ class EstimationAccuracyTest {
         start,
         start.plus(minutes(20)),
         start,
-        waitMinutes == null ? null : start.plus(minutes(waitMinutes)));
+        waitMinutes == null ? null : start.plus(minutes(waitMinutes)),
+        null);
   }
 
   private static Duration minutes(int minutes) {

@@ -90,9 +90,12 @@ class CatalogRepositoryTest {
                 staffId, documents.getServiceId()))
         .isEmpty();
     staff.setTitle("Senior advisor");
+    staff.setPhotoUrl("/staff/daniel.svg");
     staffRepository.saveAndFlush(staff);
     assertThat(staffRepository.findActiveProviders(advising.getServiceId()))
-        .containsExactly(new StaffMemberSummary(staffId, "Daniel Brooks", "Senior advisor", 2));
+        .containsExactly(
+            new StaffMemberSummary(
+                staffId, "Daniel Brooks", "Senior advisor", "/staff/daniel.svg", 2));
     assertThat(staffRepository.findActiveProviders(documents.getServiceId())).isEmpty();
 
     staff.setActive(false);

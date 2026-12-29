@@ -40,7 +40,7 @@ public class SlotService {
     if (dayGrid.isEmpty()) {
       return StaffDay.DAY_OFF;
     }
-    BookedDay bookedDay = bookedDayLoader.load(staffId, date, context.zone());
+    BookedDay bookedDay = bookedDayLoader.load(context, date);
     return new StaffDay(
         FreeSlots.select(dayGrid, context, bookedDay, clock.instant()),
         context.slotsPerDay(),

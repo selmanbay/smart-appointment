@@ -125,7 +125,7 @@ class AppointmentChangeControllerTest {
         42L,
         1L,
         new ServiceReference(1L, "Academic advising"),
-        new StaffReference(2L, "Daniel Brooks"),
+        new StaffReference(2L, "Daniel Brooks", null),
         new CustomerReference(9L, "Alex Morgan"),
         TWO_PM,
         TWO_PM.plusMinutes(30),

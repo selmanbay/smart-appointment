@@ -1,7 +1,10 @@
 package com.smartappointment.booking;
 
 import com.smartappointment.booking.dto.AppointmentRecord;
+import com.smartappointment.booking.dto.MeasuredDuration;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +28,29 @@ public class AppointmentRecordService {
         .toList();
   }
 
+  /**
+   * How long the organization's completed appointments that started in [from, until) really took.
+   * One staff member's appointments follow each other in start order, since a slow day carries over
+   * from one appointment to the next.
+   */
+  @Transactional(readOnly = true)
+  public List<MeasuredDuration> findMeasuredDurations(
+      Long organizationId, Instant from, Instant until) {
+    return appointmentRepository.findStartingBetween(organizationId, from, until).stream()
+        .filter(appointment -> appointment.getStatus() == AppointmentStatus.COMPLETED)
+        .filter(appointment -> appointment.getServiceStartAt() != null)
+        .filter(appointment -> appointment.getServiceEndAt() != null)
+        .sorted(Comparator.comparing(Appointment::getStaffId))
+        .map(AppointmentRecordService::toMeasuredDuration)
+        .toList();
+  }
+
+  private static MeasuredDuration toMeasuredDuration(Appointment appointment) {
+    return new MeasuredDuration(
+        appointment.getServiceId(),
+        Duration.between(appointment.getServiceStartAt(), appointment.getServiceEndAt()));
+  }
+
   private static AppointmentRecord toRecord(Appointment appointment) {
     return new AppointmentRecord(
         appointment.getAppointmentId(),
@@ -34,6 +60,7 @@ public class AppointmentRecordService {
         appointment.getStartTime(),
         appointment.getEndTime(),
         appointment.getCheckedInAt(),
-        appointment.getServiceStartAt());
+        appointment.getServiceStartAt(),
+        appointment.getServiceEndAt());
   }
 }

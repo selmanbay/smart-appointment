@@ -1,7 +1,6 @@
 package com.smartappointment.booking;
 
 import com.smartappointment.booking.dto.SlotResponse;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,21 +19,17 @@ final class FreeSlots {
       return List.of();
     }
     BookingWindow window = BookingWindow.forRule(context.rule(), context.zone(), now);
-    SlotWaitEstimator waitEstimator =
-        bookedDay.waitEstimator(
-            context.capacity(), SlotWaitEstimator.firstPossibleStart(dayGrid, now));
-    Duration learnedDuration = context.learnedDuration();
+    DayEstimates estimates = bookedDay.estimates(context.capacity(), dayGrid, now);
     List<SlotResponse> freeSlots = new ArrayList<>();
     for (Slot slot : dayGrid) {
       int remainingCapacity = context.capacity() - bookedDay.countOverlapping(slot);
       if (window.allows(slot.start()) && remainingCapacity > 0) {
-        Duration wait = waitEstimator.estimateWait(slot, learnedDuration);
         freeSlots.add(
             new SlotResponse(
                 slot.start().atZone(context.zone()).toOffsetDateTime(),
                 slot.end().atZone(context.zone()).toOffsetDateTime(),
                 remainingCapacity,
-                wait.toMinutes()));
+                estimates.minutesAt(slot.start())));
       }
     }
     return freeSlots;

@@ -8,6 +8,7 @@ public record StaffMemberResponse(
     Long userId,
     String fullName,
     String title,
+    String photoUrl,
     int capacity,
     boolean isActive,
     List<Long> serviceIds) {}

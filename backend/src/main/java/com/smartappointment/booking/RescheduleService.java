@@ -48,7 +48,7 @@ public class RescheduleService {
             appointment, request.staffId(), request.start().toInstant());
     Slot slot = bookingRuleChecker.checkMove(target, request.start().toInstant());
     bookingRuleChecker.lockStaffMember(target);
-    long estimatedWaitMinutes =
+    Long estimatedWaitMinutes =
         bookingRuleChecker.checkCapacityForMove(target, slot, appointment.getAppointmentId());
     bookingRecorder.recordMove(appointment, target, slot);
     return appointmentResponseMapper.toResponse(appointment, target, estimatedWaitMinutes);

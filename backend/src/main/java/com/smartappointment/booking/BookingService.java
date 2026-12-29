@@ -53,7 +53,7 @@ public class BookingService {
     if (bookedMeanwhile.isPresent()) {
       return replay(bookedMeanwhile.get());
     }
-    long estimatedWaitMinutes = bookingRuleChecker.checkCapacity(context, slot);
+    Long estimatedWaitMinutes = bookingRuleChecker.checkCapacity(context, slot);
     Appointment appointment = bookingRecorder.record(customerId, context, slot, idempotencyKey);
     return appointmentResponseMapper.toResponse(appointment, context, estimatedWaitMinutes);
   }

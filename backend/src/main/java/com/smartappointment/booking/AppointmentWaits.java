@@ -1,17 +1,13 @@
 package com.smartappointment.booking;
 
-import com.smartappointment.estimation.WaitingTimeEstimate;
-import com.smartappointment.estimation.WaitingTimeEstimator;
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
  * The estimated wait of a booked appointment (SRS Eq. 4) over its staff member's day as it is now:
  * the appointments that still hold capacity run in start order from F_0 (now today, the opening
- * time on a later day). Computed on request, never stored (AGENT_RULES section 8).
+ * time on a later day).
  */
 @Component
 class AppointmentWaits {
@@ -24,27 +20,23 @@ class AppointmentWaits {
     this.clock = clock;
   }
 
-  /** Null when the appointment is not waiting (in service, finished or cancelled). */
+  /**
+   * Null when the appointment is not waiting (in service, finished, cancelled, or over without a
+   * check-in), or its service has too few completed appointments for an estimate.
+   */
   Long estimatedWaitMinutes(Appointment appointment, BookingContext context) {
     if (!appointment.getStatus().isWaitingForService()) {
       return null;
     }
     LocalDate date = LocalDate.ofInstant(appointment.getStartTime(), context.zone());
-    BookedDay day = bookedDayLoader.load(context.staffId(), date, context.zone());
-    List<WaitingTimeEstimate> estimates =
-        WaitingTimeEstimator.estimate(
-            day.queue(), context.capacity(), firstPossibleStart(context, date));
+    BookedDay day = bookedDayLoader.load(context, date);
+    DayEstimates estimates =
+        day.estimates(context.capacity(), SlotGenerator.generate(context, date), clock.instant());
     for (int i = 0; i < day.holdingCapacity().size(); i++) {
       if (day.holdingCapacity().get(i).getAppointmentId().equals(appointment.getAppointmentId())) {
-        return estimates.get(i).waitingTime().toMinutes();
+        return estimates.minutesOf(i);
       }
     }
     return null;
-  }
-
-  private Instant firstPossibleStart(BookingContext context, LocalDate date) {
-    List<Slot> dayGrid = SlotGenerator.generate(context, date);
-    Instant now = clock.instant();
-    return dayGrid.isEmpty() ? now : SlotWaitEstimator.firstPossibleStart(dayGrid, now);
   }
 }

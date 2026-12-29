@@ -82,7 +82,7 @@ public class OrganizationSettingsService {
       organization.setTimezone(validTimezone(request.timezone()));
     }
     if (request.logoUrl() != null) {
-      organization.setLogo(request.logoUrl());
+      organization.setLogo(request.logoUrl().isEmpty() ? null : request.logoUrl());
     }
     if (request.terminology() != null) {
       organization.setTerminology(request.terminology());

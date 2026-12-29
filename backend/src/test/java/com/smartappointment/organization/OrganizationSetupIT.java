@@ -109,6 +109,26 @@ class OrganizationSetupIT {
         .contains("Renamed");
   }
 
+  @Test
+  void theOwnerSetsAndRemovesTheLogo() throws Exception {
+    when(notificationSender.send(any())).thenReturn(DeliveryResult.delivered("250 OK"));
+    ManagementApi api = new ManagementApi(mockMvc, jdbcTemplate);
+    ManagedOrganization organization = api.createOrganization("Logo Test Clinic");
+    String path = "/api/v1/organizations/" + organization.organizationId();
+    long owner = organization.ownerUserId();
+
+    MockHttpServletResponse saved =
+        api.call(HttpMethod.PATCH, path, owner, "{\"logoUrl\":\"/organizations/clinic.svg\"}");
+    assertThat((String) JsonPath.read(saved.getContentAsString(), "$.logoUrl"))
+        .isEqualTo("/organizations/clinic.svg");
+    assertThat(
+            api.call(HttpMethod.PATCH, path, owner, "{\"logoUrl\":\"http://example.com/a.png\"}")
+                .getStatus())
+        .isEqualTo(400);
+    MockHttpServletResponse removed = api.call(HttpMethod.PATCH, path, owner, "{\"logoUrl\":\"\"}");
+    assertThat((String) JsonPath.read(removed.getContentAsString(), "$.logoUrl")).isNull();
+  }
+
   private String mailedPassword(String email) {
     ArgumentCaptor<EmailMessage> mail = ArgumentCaptor.forClass(EmailMessage.class);
     return await()

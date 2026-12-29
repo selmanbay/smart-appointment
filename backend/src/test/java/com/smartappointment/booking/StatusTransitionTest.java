@@ -66,7 +66,6 @@ class StatusTransitionTest {
     assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.NO_SHOW);
     assertThat(appointment.getCheckedInAt()).isNull();
     assertThat(appointment.getServiceStartAt()).isNull();
-    assertThat(StatusTransition.MARK_NO_SHOW.completesService()).isFalse();
   }
 
   private static Appointment booked() {

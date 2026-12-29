@@ -15,6 +15,8 @@ public record StaffAnalytics(
     double noShowRate,
     Double meanWaitMinutes,
     Double occupancy,
+    Double arrivalsPerHour,
+    Double servicesPerHour,
     Double meanRating,
     Double meanEstimatedWaitMinutes,
     Double meanEstimationErrorMinutes) {
@@ -31,6 +33,8 @@ public record StaffAnalytics(
         figures.noShowRate(),
         figures.meanWaitMinutes(),
         figures.occupancy(),
+        figures.arrivalsPerHour(),
+        figures.servicesPerHour(),
         figures.meanRating(),
         figures.meanEstimatedWaitMinutes(),
         figures.meanEstimationErrorMinutes());

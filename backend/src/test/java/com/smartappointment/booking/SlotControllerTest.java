@@ -53,7 +53,7 @@ class SlotControllerTest {
                     OffsetDateTime.parse("2026-11-30T09:30+03:00"),
                     OffsetDateTime.parse("2026-11-30T10:00+03:00"),
                     1,
-                    15)));
+                    15L)));
 
     mockMvc
         .perform(signedIn(get("/api/v1/staff/1/slots?serviceId=2&date=2026-11-30")))

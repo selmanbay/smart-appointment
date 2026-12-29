@@ -14,21 +14,24 @@ import org.junit.jupiter.api.Test;
 class StaffOptionsTest {
 
   private static final StaffMemberSummary MAYA =
-      new StaffMemberSummary(1L, "Maya Chen", "Academic advisor", 1);
+      new StaffMemberSummary(1L, "Maya Chen", "Academic advisor", null, 1);
   private static final StaffMemberSummary DANIEL =
-      new StaffMemberSummary(2L, "Daniel Brooks", "Senior advisor", 1);
+      new StaffMemberSummary(2L, "Daniel Brooks", "Senior advisor", "/staff/daniel.svg", 1);
   private static final OffsetDateTime NINE_THIRTY = OffsetDateTime.parse("2026-11-30T09:30+03:00");
 
   @Test
   void theFirstOptionIsRecommendedWithItsReason() {
     List<StaffOptionResponse> options =
         StaffOptions.inRankOrder(
-            List.of(new RankingCandidate(2, 5L, 4.84), new RankingCandidate(1, 15L, null)),
+            List.of(
+                new RankingCandidate(2, true, 5L, 0.25, 4.84),
+                new RankingCandidate(1, true, 15L, 0.25, null)),
             Map.of(1L, MAYA, 2L, DANIEL),
-            Map.of(1L, dayWithFreeSlot(15), 2L, dayWithFreeSlot(5)));
+            Map.of(1L, dayWithFreeSlot(15L), 2L, dayWithFreeSlot(5L)));
 
     StaffOptionResponse first = options.get(0);
     assertThat(first.fullName()).isEqualTo("Daniel Brooks");
+    assertThat(first.photoUrl()).isEqualTo("/staff/daniel.svg");
     assertThat(first.rank()).isEqualTo(1);
     assertThat(first.isRecommended()).isTrue();
     assertThat(first.recommendationReason()).isEqualTo("Shortest estimated wait");
@@ -49,7 +52,7 @@ class StaffOptionsTest {
   void nobodyIsRecommendedWhenNoStaffMemberHasAFreeSlot() {
     List<StaffOptionResponse> options =
         StaffOptions.inRankOrder(
-            List.of(new RankingCandidate(1, null, 4.7)),
+            List.of(new RankingCandidate(1, false, null, 1, 4.7)),
             Map.of(1L, MAYA),
             Map.of(1L, new StaffDay(List.of(), 12, 12)));
 
@@ -57,11 +60,24 @@ class StaffOptionsTest {
     assertThat(only.isRecommended()).isFalse();
     assertThat(only.recommendationReason()).isNull();
     assertThat(only.nextFreeSlot()).isNull();
-    assertThat(only.estimatedWaitMinutes()).isZero();
+    assertThat(only.estimatedWaitMinutes()).isNull();
     assertThat(only.bookedSlots()).isEqualTo(12);
   }
 
-  private static StaffDay dayWithFreeSlot(long estimatedWaitMinutes) {
+  @Test
+  void whileTheServiceIsLearningTheReasonIsTheEmptierDay() {
+    List<StaffOptionResponse> options =
+        StaffOptions.inRankOrder(
+            List.of(new RankingCandidate(1, true, null, 0.25, 4.7)),
+            Map.of(1L, MAYA),
+            Map.of(1L, dayWithFreeSlot(null)));
+
+    assertThat(options.getFirst().isRecommended()).isTrue();
+    assertThat(options.getFirst().recommendationReason()).isEqualTo("Fewest bookings");
+    assertThat(options.getFirst().estimatedWaitMinutes()).isNull();
+  }
+
+  private static StaffDay dayWithFreeSlot(Long estimatedWaitMinutes) {
     SlotResponse slot =
         new SlotResponse(NINE_THIRTY, NINE_THIRTY.plusMinutes(30), 1, estimatedWaitMinutes);
     return new StaffDay(List.of(slot), 12, 3);

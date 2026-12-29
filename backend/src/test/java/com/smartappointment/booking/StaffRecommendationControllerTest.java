@@ -53,11 +53,12 @@ class StaffRecommendationControllerTest {
                     1L,
                     "Maya Chen",
                     "Academic advisor",
+                    "/staff/maya-chen.svg",
                     1,
                     true,
                     "Shortest estimated wait",
                     OffsetDateTime.parse("2026-11-30T09:00+03:00"),
-                    5,
+                    5L,
                     3,
                     12,
                     4.7)));
@@ -66,6 +67,7 @@ class StaffRecommendationControllerTest {
         .perform(signedIn(get("/api/v1/services/1/staff-recommendations?date=2026-11-30")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].staffId").value(1))
+        .andExpect(jsonPath("$[0].photoUrl").value("/staff/maya-chen.svg"))
         .andExpect(jsonPath("$[0].rank").value(1))
         .andExpect(jsonPath("$[0].isRecommended").value(true))
         .andExpect(jsonPath("$[0].recommendationReason").value("Shortest estimated wait"))

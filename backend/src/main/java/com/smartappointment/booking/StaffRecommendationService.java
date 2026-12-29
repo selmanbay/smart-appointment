@@ -54,16 +54,15 @@ public class StaffRecommendationService {
     List<RankingCandidate> candidates =
         staffById.keySet().stream()
             .map(staffId ->
-                new RankingCandidate(
-                    staffId,
-                    nextWaitMinutes(dayByStaffId.get(staffId)),
-                    ratingByStaffId.get(staffId)))
+                toCandidate(staffId, dayByStaffId.get(staffId), ratingByStaffId.get(staffId)))
             .toList();
     return StaffOptions.inRankOrder(StaffRanking.rank(candidates), staffById, dayByStaffId);
   }
 
-  private static Long nextWaitMinutes(StaffDay day) {
+  private static RankingCandidate toCandidate(Long staffId, StaffDay day, Double meanRating) {
     List<SlotResponse> freeSlots = day.freeSlots();
-    return freeSlots.isEmpty() ? null : freeSlots.getFirst().estimatedWaitMinutes();
+    Long nextWaitMinutes = freeSlots.isEmpty() ? null : freeSlots.getFirst().estimatedWaitMinutes();
+    return new RankingCandidate(
+        staffId, !freeSlots.isEmpty(), nextWaitMinutes, day.bookedShare(), meanRating);
   }
 }

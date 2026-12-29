@@ -35,6 +35,9 @@ public class StaffSettingsService {
     if (request.title() != null) {
       staff.setTitle(request.title());
     }
+    if (request.photoUrl() != null) {
+      staff.setPhotoUrl(request.photoUrl().isEmpty() ? null : request.photoUrl());
+    }
     if (request.capacity() != null) {
       staff.setCapacity(request.capacity());
     }

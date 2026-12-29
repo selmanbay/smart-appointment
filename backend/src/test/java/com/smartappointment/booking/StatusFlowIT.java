@@ -1,6 +1,7 @@
 package com.smartappointment.booking;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -9,8 +10,8 @@ import com.smartappointment.TestTokens;
 import com.smartappointment.TestcontainersConfiguration;
 import com.smartappointment.auth.UserRole;
 import com.smartappointment.auth.dto.AccountResponse;
-import com.smartappointment.estimation.LearnedDuration;
-import java.math.BigDecimal;
+import com.smartappointment.catalog.ServiceHistoryService;
+import com.smartappointment.estimation.LearnedService;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -33,8 +34,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * UC-8 end to end against PostgreSQL and the demo data: check-in, start and completion with server
- * times, and the learned duration (Eq. 3) stored in the same transaction. Uses next Friday so the
- * other demo-data tests are not affected.
+ * times, and what the visit teaches about the service (Eq. 3) stored in the same transaction. Uses
+ * next Friday so the other demo-data tests are not affected.
  */
 @SpringBootTest(properties = "spring.flyway.locations=classpath:db/migration,classpath:db/seed")
 @AutoConfigureMockMvc
@@ -46,13 +47,14 @@ class StatusFlowIT {
 
   @Autowired private MockMvc mockMvc;
   @Autowired private JdbcTemplate jdbcTemplate;
+  @Autowired private ServiceHistoryService serviceHistoryService;
 
   @Test
-  void theStaffMemberRecordsTheVisitAndCompletionUpdatesTheLearnedDuration() throws Exception {
+  void theStaffMemberRecordsTheVisitWithServerTimes() throws Exception {
     long daniel = staffIdOf("daniel.brooks@example.com");
     long appointmentId = bookNextFridayWith(daniel);
     String danielToken = tokenFor(userIdOf("daniel.brooks@example.com"), UserRole.STAFF);
-    BigDecimal learnedBefore = learnedDuration();
+    LearnedService before = learnedAdvising();
 
     assertThat(changeStatus(danielToken, appointmentId, "CHECKED_IN")).isEqualTo(200);
     assertThat(changeStatus(danielToken, appointmentId, "CHECKED_IN")).isEqualTo(409);
@@ -70,8 +72,41 @@ class StatusFlowIT {
         Duration.between(
             ((Timestamp) stored.get("service_start_at")).toInstant(),
             ((Timestamp) stored.get("service_end_at")).toInstant());
-    BigDecimal expected = LearnedDuration.next(learnedBefore, 30, measured);
-    assertThat(learnedDuration()).isEqualByComparingTo(expected);
+    // The test completes the visit within a second, which Eq. 3 ignores as a recording mistake.
+    assertThat(measured).isLessThan(Duration.ofMinutes(1));
+    assertThat(learnedAdvising()).isEqualTo(before);
+  }
+
+  @Test
+  void aCompletedServiceMovesTheLearnedAverages() throws Exception {
+    long appointmentId = bookNextFridayWith(staffIdOf("daniel.brooks@example.com"));
+    String danielToken = tokenFor(userIdOf("daniel.brooks@example.com"), UserRole.STAFF);
+    LearnedService before = learnedAdvising();
+    changeStatus(danielToken, appointmentId, "CHECKED_IN");
+    changeStatus(danielToken, appointmentId, "IN_SERVICE");
+    jdbcTemplate.update(
+        "UPDATE appointment SET service_start_at = service_start_at - INTERVAL '50 minutes'"
+            + " WHERE appt_id = ?",
+        appointmentId);
+
+    assertThat(changeStatus(danielToken, appointmentId, "COMPLETED")).isEqualTo(200);
+
+    LearnedService after = learnedAdvising();
+    assertThat(after.history().completedServices())
+        .isEqualTo(before.history().completedServices() + 1);
+    // SRS Eq. 3 with alpha = 0.05, the default: 0.05 * 50 + 0.95 * d_old.
+    assertThat(after.meanMinutes()).isCloseTo(2.5 + 0.95 * before.meanMinutes(), within(0.02));
+  }
+
+  @Test
+  void aNoShowIsCountedForTheService() throws Exception {
+    long appointmentId = bookNextFridayWith(staffIdOf("daniel.brooks@example.com"));
+    String danielToken = tokenFor(userIdOf("daniel.brooks@example.com"), UserRole.STAFF);
+    int noShowsBefore = learnedAdvising().noShows();
+
+    assertThat(changeStatus(danielToken, appointmentId, "NO_SHOW")).isEqualTo(200);
+
+    assertThat(learnedAdvising().noShows()).isEqualTo(noShowsBefore + 1);
   }
 
   @Test
@@ -123,11 +158,8 @@ class StatusFlowIT {
     return ((Number) JsonPath.read(booked, "$.appointmentId")).longValue();
   }
 
-  private BigDecimal learnedDuration() {
-    return jdbcTemplate.queryForObject(
-        "SELECT learned_duration_min FROM service WHERE service_id = ?",
-        BigDecimal.class,
-        advisingId());
+  private LearnedService learnedAdvising() {
+    return serviceHistoryService.findLearnedServices(List.of(advisingId())).get(advisingId());
   }
 
   private long newCustomer() {

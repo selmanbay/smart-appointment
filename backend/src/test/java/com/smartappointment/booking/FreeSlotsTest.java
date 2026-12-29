@@ -63,6 +63,15 @@ class FreeSlotsTest {
   }
 
   @Test
+  void aServiceThatIsStillLearningOffersItsSlotsWithoutAnEstimate() {
+    BookedDay stillLearning = new BookedDay(List.of(), List.of(), 0, false);
+
+    List<SlotResponse> slots = select(advising(1, NO_RULE), stillLearning, MONDAY, THURSDAY_TEN);
+
+    assertThat(slots).hasSize(12).allMatch(slot -> slot.estimatedWaitMinutes() == null);
+  }
+
+  @Test
   void todayABookingStillWaitingDelaysTheNextSlotFromNow() {
     // SRS Eq. 4: F_0 is now. The 09:30 customer has not been served at 10:10, so they are
     // projected to run 10:10-10:40 and the 10:30 slot waits 10 minutes.

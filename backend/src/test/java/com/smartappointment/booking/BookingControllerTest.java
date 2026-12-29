@@ -134,7 +134,7 @@ class BookingControllerTest {
         42L,
         1L,
         new ServiceReference(1L, "Academic advising"),
-        new StaffReference(2L, "Maya Chen"),
+        new StaffReference(2L, "Maya Chen", null),
         new CustomerReference(9L, "Alex Morgan"),
         NINE_THIRTY,
         NINE_THIRTY.plusMinutes(30),

@@ -1,7 +1,8 @@
 package com.smartappointment.booking;
 
 import com.smartappointment.catalog.dto.ServiceResponse;
-import com.smartappointment.estimation.ScheduledService;
+import com.smartappointment.estimation.LearnedServices;
+import com.smartappointment.estimation.QueuedAppointment;
 import com.smartappointment.schedule.dto.AppointmentRuleResponse;
 import com.smartappointment.schedule.dto.WorkingPeriod;
 import java.time.Duration;
@@ -49,13 +50,15 @@ final class SlotFixtures {
   static BookedDay bookedAt(Instant start, int learnedMinutes) {
     Appointment appointment = new Appointment(9L, 1L, SERVICE_ID, start);
     appointment.setEndTime(start.plus(Duration.ofMinutes(30)));
-    return new BookedDay(
-        List.of(appointment),
-        List.of(new ScheduledService(start, Duration.ofMinutes(learnedMinutes))),
-        1);
+    return new BookedDay(List.of(appointment), List.of(queued(start, learnedMinutes)), 1, true);
   }
 
   static BookedDay nothingBooked() {
-    return new BookedDay(List.of(), List.of(), 0);
+    return new BookedDay(List.of(), List.of(), 0, true);
+  }
+
+  /** As Eq. 4 sees a booking whose service always takes {@code learnedMinutes}. */
+  static QueuedAppointment queued(Instant start, int learnedMinutes) {
+    return QueuedAppointment.expected(start, LearnedServices.steady(learnedMinutes));
   }
 }

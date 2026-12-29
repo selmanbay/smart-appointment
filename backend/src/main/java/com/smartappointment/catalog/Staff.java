@@ -28,6 +28,9 @@ public class Staff {
   @Column(name = "title", length = 100)
   private String title;
 
+  @Column(name = "photo_url", length = 500)
+  private String photoUrl;
+
   @Column(name = "capacity", nullable = false)
   private int capacity = 1;
 
@@ -62,6 +65,14 @@ public class Staff {
 
   public void setTitle(String title) {
     this.title = title;
+  }
+
+  public String getPhotoUrl() {
+    return photoUrl;
+  }
+
+  public void setPhotoUrl(String photoUrl) {
+    this.photoUrl = photoUrl;
   }
 
   public int getCapacity() {
