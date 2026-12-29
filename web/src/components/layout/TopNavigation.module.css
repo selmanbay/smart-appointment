@@ -1,0 +1,44 @@
+.links {
+  display: flex;
+  height: 100%;
+}
+
+.link {
+  position: relative;
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 18px;
+  color: var(--mantine-color-dimmed);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.link[aria-current='page'] {
+  color: var(--mantine-color-text);
+  font-weight: 600;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -4px;
+}
+
+/* The line under the open page lies on the header's edge. */
+.link[aria-current='page']::after {
+  position: absolute;
+  right: 18px;
+  bottom: -1px;
+  left: 18px;
+  height: 2px;
+  background-color: var(--mantine-color-accent-7);
+  content: '';
+}
+
+@media (hover: hover) {
+  .link:hover {
+    color: var(--mantine-color-text);
+  }
+}

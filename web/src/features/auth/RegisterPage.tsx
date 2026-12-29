@@ -1,21 +1,11 @@
-import {
-  Alert,
-  Anchor,
-  Button,
-  Center,
-  Paper,
-  PasswordInput,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
+import { Alert, Anchor, Button, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type ChangeEvent, type SyntheticEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { register } from '../../api/authApi';
 import type { RegisterRequest } from '../../api/types';
 import { useSession } from '../../components/session/SessionContext';
+import { AuthFrame } from './AuthFrame';
 
 const MIN_PASSWORD_LENGTH = 10;
 
@@ -42,35 +32,28 @@ export function RegisterPage(): React.JSX.Element {
   });
 
   return (
-    <Center mih="100vh" bg="gray.0" p="md">
-      <Paper withBorder p="xl" w={420} maw="100%">
-        <Stack gap="lg">
-          <Stack gap={4}>
-            <Title order={1}>Create account</Title>
-            <Text size="sm" c="dimmed">
-              Register as a customer to book and manage appointments.
-            </Text>
-          </Stack>
-          {registerMutation.isError && (
-            <Alert color="red" title="Registration failed">
-              {registerMutation.error.message}
-            </Alert>
-          )}
-          <RegisterForm
-            isPending={registerMutation.isPending}
-            onSubmit={(request) => {
-              registerMutation.mutate(request);
-            }}
-          />
-          <Text size="sm" c="dimmed" ta="center">
-            Already have an account?{' '}
-            <Anchor component={Link} to="/sign-in">
-              Sign in
-            </Anchor>
-          </Text>
-        </Stack>
-      </Paper>
-    </Center>
+    <AuthFrame>
+      <Stack gap="lg">
+        <Title order={1}>Create account</Title>
+        {registerMutation.isError && (
+          <Alert color="red" title="Registration failed">
+            {registerMutation.error.message}
+          </Alert>
+        )}
+        <RegisterForm
+          isPending={registerMutation.isPending}
+          onSubmit={(request) => {
+            registerMutation.mutate(request);
+          }}
+        />
+        <Text size="sm" c="dimmed">
+          Already have an account?{' '}
+          <Anchor component={Link} to="/sign-in">
+            Sign in
+          </Anchor>
+        </Text>
+      </Stack>
+    </AuthFrame>
   );
 }
 
@@ -145,7 +128,7 @@ function RegisterFields({
         value={draft.password}
         onChange={onField('password')}
       />
-      <Button type="submit" fullWidth disabled={!canSubmit} loading={isPending} mt="xs">
+      <Button type="submit" size="md" fullWidth disabled={!canSubmit} loading={isPending} mt="xs">
         Create account
       </Button>
     </Stack>
@@ -162,6 +145,7 @@ function ContactFields({
   return (
     <>
       <TextInput
+        size="md"
         label="Full name"
         required
         autoComplete="name"
@@ -169,6 +153,7 @@ function ContactFields({
         onChange={onField('fullName')}
       />
       <TextInput
+        size="md"
         label="E-mail"
         type="email"
         required
@@ -177,6 +162,7 @@ function ContactFields({
         onChange={onField('email')}
       />
       <TextInput
+        size="md"
         label="Phone (optional)"
         type="tel"
         autoComplete="tel"

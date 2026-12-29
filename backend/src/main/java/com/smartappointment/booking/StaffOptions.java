@@ -13,8 +13,11 @@ import java.util.Map;
 /** Turns ranked candidates into the contract's StaffOption list (UC-18). */
 final class StaffOptions {
 
-  /** Shown to the customer next to the first option (handoff B7, UC-18). */
-  static final String RECOMMENDATION_REASON = "Shortest estimated wait";
+  /** Shown to the customer next to the first option (UC-18). */
+  static final String SHORTEST_WAIT = "Shortest estimated wait";
+
+  /** The same, while the service has no estimates yet (ADR-0023). */
+  static final String FEWEST_BOOKINGS = "Fewest bookings";
 
   private StaffOptions() {}
 
@@ -46,14 +49,19 @@ final class StaffOptions {
         staff.staffId(),
         staff.fullName(),
         staff.title(),
+        staff.photoUrl(),
         placement.rank(),
         placement.isRecommended(),
-        placement.isRecommended() ? RECOMMENDATION_REASON : null,
+        placement.isRecommended() ? reasonFor(candidate) : null,
         nextFreeSlot == null ? null : nextFreeSlot.start(),
-        nextFreeSlot == null ? 0 : nextFreeSlot.estimatedWaitMinutes(),
+        candidate.estimatedWaitMinutes(),
         day.bookedSlots(),
         day.totalSlots(),
         roundedRating(candidate.meanRating()));
+  }
+
+  private static String reasonFor(RankingCandidate candidate) {
+    return candidate.hasEstimate() ? SHORTEST_WAIT : FEWEST_BOOKINGS;
   }
 
   private static Double roundedRating(Double meanRating) {

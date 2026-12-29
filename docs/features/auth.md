@@ -22,6 +22,23 @@ In progress
 
 ## Log
 
+### 2026-12-28 · baris · web
+
+- **Done:** The floor plan is gone from the signed-out pages. They now say in words what the product is for, with the organization, its address and the services that can be booked. The appointments page shows the address as text.
+- **Verified:** `npm run lint`, `npm test` (79 tests).
+- **Refs:** UC-2, `docs/design/UI_GUIDELINES.md`
+
+### 2026-12-23 · baris · web
+
+- **Done:** The floor plan next to the sign-in form is a plain architectural drawing: thin gray lines without shadows, and only room 106 and the way to it in the accent, ending in a small mark instead of a map pin.
+- **Refs:** UC-2, `docs/design/UI_GUIDELINES.md`
+
+### 2026-12-22 · baris · web
+
+- **Done:** Sign-in and register share `AuthFrame`: a drawn floor plan of the demo building with the way from the bus stop to the office, and on it the organization name, the address and the bookable services with their length (both public endpoints). The slogan and the feature list are gone, "Sign in" stays disabled until both fields are filled, and the eight demo buttons became four, one per role. On phones the plan shows the whole way from the pavement to the room.
+- **State / next:** The plan draws room 106 at 18 College Road, a fictional place. The seed (`R__demo_data.sql`) still says "Student Centre, Floor 2"; the address was changed only in the local database through the owner API, so the seed needs the same line. The simple demo accounts (`customer@`, `staff@`, `owner@`, `admin2@example.com`) still sign in when typed; they no longer have a button.
+- **Refs:** UC-1, UC-2, `docs/design/UI_GUIDELINES.md`
+
 ### 2026-12-20 · yusuf · web
 
 - **Done:** `SignInPage.test.tsx` (Vitest): a simple demo button signs in with password `123456` and lands on its role's home, a named demo button uses `demo-password-2026`, a typed e-mail is sent without surrounding spaces, and a failed sign-in shows the error and stays on the page.

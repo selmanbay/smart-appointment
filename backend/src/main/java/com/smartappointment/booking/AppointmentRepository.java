@@ -34,8 +34,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
   @Query("select a from Appointment a where a.appointmentId = :appointmentId")
   Optional<Appointment> findLockedById(@Param("appointmentId") Long appointmentId);
 
-  long countByCustomerIdAndServiceIdAndStatusIn(
-      Long customerId, Long serviceId, Collection<AppointmentStatus> statuses);
+  /** SRS 2.5 max_active_per_user: the same appointments that {@link #findUpcoming} lists. */
+  long countByCustomerIdAndServiceIdAndStatusInAndEndTimeAfter(
+      Long customerId, Long serviceId, Collection<AppointmentStatus> statuses, Instant now);
 
   /**
    * F10: every appointment of the organization whose scheduled start is in [from, until), whatever

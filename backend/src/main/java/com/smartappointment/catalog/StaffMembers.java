@@ -14,6 +14,7 @@ final class StaffMembers {
         staff.getUserId(),
         row.fullName(),
         staff.getTitle(),
+        staff.getPhotoUrl(),
         staff.getCapacity(),
         staff.isActive(),
         staff.getServices().stream().map(Service::getServiceId).sorted().toList());

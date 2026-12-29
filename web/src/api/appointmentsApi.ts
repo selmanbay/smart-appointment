@@ -16,7 +16,7 @@ interface RawAppointment {
   appointmentId: number;
   organizationId: number;
   service: { serviceId: number; name: string };
-  staff: { staffId: number; fullName: string };
+  staff: { staffId: number; fullName: string; photoUrl: string | null };
   customer: { userId: number; fullName: string };
   start: string;
   end: string;
@@ -42,11 +42,12 @@ interface RawStaffOption {
   staffId: number;
   fullName: string;
   title: string | null;
+  photoUrl: string | null;
   rank: number;
   isRecommended: boolean;
   recommendationReason: string | null;
   nextFreeSlot: string | null;
-  estimatedWaitMinutes: number;
+  estimatedWaitMinutes: number | null;
   bookedSlots: number;
   totalSlots: number;
   meanRating: number | null;
@@ -60,11 +61,12 @@ function toAppointment(raw: RawAppointment): Appointment {
     serviceName: raw.service.name,
     staffId: raw.staff.staffId,
     staffName: raw.staff.fullName,
+    staffPhotoUrl: raw.staff.photoUrl,
     customerName: raw.customer.fullName,
     start: raw.start,
     end: raw.end,
     status: raw.status,
-    estimatedWaitMinutes: raw.estimatedWaitMinutes ?? 0,
+    estimatedWaitMinutes: raw.estimatedWaitMinutes,
     canCancel: raw.canCancel ?? raw.status === 'BOOKED',
     hasFeedback: raw.hasFeedback ?? false,
   };
@@ -75,6 +77,7 @@ function toStaffOption(raw: RawStaffOption): StaffOption {
     staffId: raw.staffId,
     fullName: raw.fullName,
     title: raw.title ?? '',
+    photoUrl: raw.photoUrl,
     nextFreeTime: raw.nextFreeSlot ?? '',
     estimatedWaitMinutes: raw.estimatedWaitMinutes,
     bookedSlots: raw.bookedSlots,

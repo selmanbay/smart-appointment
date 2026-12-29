@@ -8,6 +8,7 @@ import { formatDay } from '../../components/format';
 import { Page } from '../../components/layout/Page';
 import { Section } from '../../components/layout/Section';
 import { useSession } from '../../components/session/SessionContext';
+import { DurationSuggestions } from './DurationSuggestions';
 import { FigureGrid } from './FigureGrid';
 import { RecentFeedback } from './RecentFeedback';
 import { StaffWorkloadTable } from './StaffWorkloadTable';
@@ -40,13 +41,14 @@ export function AnalyticsPage(): React.JSX.Element {
         <SegmentedControl data={PERIODS} value={days} onChange={setDays} aria-label="Period" />
       }
     >
+      <DurationSuggestions organizationId={organizationId} />
       {analytics.isError && (
         <Text c="red">The figures could not be loaded. Try again in a moment.</Text>
       )}
       {analytics.data !== undefined && (
         <>
           <FigureGrid total={analytics.data.total} />
-          <Section title="Staff workload" aside="Occupancy is the booked share of working time">
+          <Section title="Staff">
             <StaffWorkloadTable staff={analytics.data.byStaff} />
           </Section>
         </>

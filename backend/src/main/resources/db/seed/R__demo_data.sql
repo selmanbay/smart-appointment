@@ -42,8 +42,9 @@ BEGIN
         RETURN;
     END IF;
 
-    INSERT INTO organization (name, address, timezone, terminology)
+    INSERT INTO organization (name, address, timezone, logo, terminology)
     VALUES ('Northbridge University · Student Services', 'Student Centre, Floor 2', zone,
+            '/organizations/northbridge.svg',
             '{"customer": "student", "staff": "advisor"}'::jsonb)
     RETURNING org_id INTO org;
 
@@ -68,16 +69,18 @@ BEGIN
         RETURNING user_id)
     SELECT array_agg(user_id ORDER BY user_id) INTO customers FROM inserted;
 
-    INSERT INTO staff (user_id, title, capacity) VALUES (maya_user, 'Academic advisor', 1)
+    INSERT INTO staff (user_id, title, photo_url, capacity)
+    VALUES (maya_user, 'Academic advisor', '/staff/maya-chen.jpg', 1)
     RETURNING staff_id INTO maya;
-    INSERT INTO staff (user_id, title, capacity) VALUES (daniel_user, 'Senior advisor', 1)
+    INSERT INTO staff (user_id, title, photo_url, capacity)
+    VALUES (daniel_user, 'Senior advisor', '/staff/daniel-brooks.jpg', 1)
     RETURNING staff_id INTO daniel;
 
-    INSERT INTO service (org_id, name, description, expected_duration_min, learned_duration_min, buffer_min)
-    VALUES (org, 'Academic advising', 'Course planning and registration', 30, 32.5, 0)
+    INSERT INTO service (org_id, name, description, expected_duration_min, buffer_min)
+    VALUES (org, 'Academic advising', 'Course planning and registration', 30, 0)
     RETURNING service_id INTO advising;
-    INSERT INTO service (org_id, name, description, expected_duration_min, learned_duration_min, buffer_min)
-    VALUES (org, 'Document request', 'Transcripts and enrolment letters', 15, 14.0, 0)
+    INSERT INTO service (org_id, name, description, expected_duration_min, buffer_min)
+    VALUES (org, 'Document request', 'Transcripts and enrolment letters', 15, 0)
     RETURNING service_id INTO documents;
 
     INSERT INTO staff_service (staff_id, service_id)
@@ -121,6 +124,26 @@ BEGIN
              unnest(ARRAY[maya, daniel]) AS staff_member
         WHERE extract(isodow FROM day) BETWEEN 1 AND 5
     ) AS slot;
+
+    -- What the history teaches about advising (Eq. 3, ADR-0023). Document request has no history, so
+    -- it shows how a service looks before its estimates open.
+    UPDATE service
+    SET completed_count           = learned.completed,
+        learned_duration_min      = learned.mean,
+        mean_log_duration         = learned.mean_log,
+        mean_squared_log_duration = learned.mean_squared_log,
+        no_show_count             = learned.no_shows
+    FROM (
+        SELECT count(minutes) AS completed, avg(minutes) AS mean, avg(ln(minutes)) AS mean_log,
+               avg(ln(minutes) ^ 2) AS mean_squared_log,
+               count(*) FILTER (WHERE status = 'NO_SHOW') AS no_shows
+        FROM (
+            SELECT status, extract(epoch FROM service_end_at - service_start_at) / 60 AS minutes
+            FROM appointment
+            WHERE service_id = advising
+        ) AS measured
+    ) AS learned
+    WHERE service.service_id = advising;
 
     -- Ratings for most completed appointments: Maya averages about 4.7, Daniel about 4.8.
     INSERT INTO feedback (appt_id, rating, comment, created_at)

@@ -49,7 +49,7 @@ class AnalyticsControllerTest {
   @Test
   void theFiguresAnswerInTheContractShape() throws Exception {
     AnalyticsFigures figures =
-        new AnalyticsFigures(10, 7, 1, 2, 0.1, 2.0 / 9, 4.5, 0.8, null, 3.0, 2.5);
+        new AnalyticsFigures(10, 7, 1, 2, 0.1, 2.0 / 9, 4.5, 0.8, 1.6, 2.4, null, 3.0, 2.5);
     when(analyticsService.getAnalytics(1L, FROM, TO, 2L))
         .thenReturn(
             new AnalyticsResponse(
@@ -64,6 +64,8 @@ class AnalyticsControllerTest {
         .andExpect(jsonPath("$.total.noShows").value(2))
         .andExpect(jsonPath("$.total.cancellationRate").value(0.1))
         .andExpect(jsonPath("$.total.meanWaitMinutes").value(4.5))
+        .andExpect(jsonPath("$.total.arrivalsPerHour").value(1.6))
+        .andExpect(jsonPath("$.byStaff[0].servicesPerHour").value(2.4))
         .andExpect(jsonPath("$.total.meanRating").isEmpty())
         .andExpect(jsonPath("$.total.meanEstimationErrorMinutes").value(2.5))
         .andExpect(jsonPath("$.byStaff[0].meanEstimatedWaitMinutes").value(3.0))

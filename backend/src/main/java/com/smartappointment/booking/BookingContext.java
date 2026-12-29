@@ -1,7 +1,6 @@
 package com.smartappointment.booking;
 
 import com.smartappointment.catalog.dto.ServiceResponse;
-import com.smartappointment.estimation.LearnedDuration;
 import com.smartappointment.estimation.SlotsPerDay;
 import com.smartappointment.schedule.dto.AppointmentRuleResponse;
 import com.smartappointment.schedule.dto.WorkingPeriod;
@@ -27,12 +26,6 @@ record BookingContext(
 
   Duration buffer() {
     return Duration.ofMinutes(service.bufferMinutes());
-  }
-
-  /** The service's duration for Eq. 4 (ADR-0017). */
-  Duration learnedDuration() {
-    return LearnedDuration.current(
-        service.learnedDurationMinutes(), service.expectedDurationMinutes());
   }
 
   /** SRS Eq. 1: the appointments the staff member can take that day, capacity included. */

@@ -39,11 +39,11 @@ class StaffRecommendationServiceTest {
     when(staffLookupService.findActiveProviders(ADVISING))
         .thenReturn(
             List.of(
-                new StaffMemberSummary(1L, "Maya Chen", null, 1),
-                new StaffMemberSummary(2L, "Daniel Brooks", null, 1)));
+                new StaffMemberSummary(1L, "Maya Chen", null, null, 1),
+                new StaffMemberSummary(2L, "Daniel Brooks", null, null, 1)));
     when(feedbackService.findMeanRatingByStaffId(any())).thenReturn(Map.of(1L, 4.7, 2L, 4.8));
-    when(slotService.staffDay(1L, ADVISING, MONDAY)).thenReturn(dayWithWait(5));
-    when(slotService.staffDay(2L, ADVISING, MONDAY)).thenReturn(dayWithWait(15));
+    when(slotService.staffDay(1L, ADVISING, MONDAY)).thenReturn(dayWithWait(5L));
+    when(slotService.staffDay(2L, ADVISING, MONDAY)).thenReturn(dayWithWait(15L));
 
     List<StaffOptionResponse> options = service().rankStaff(ADVISING, MONDAY);
 
@@ -75,7 +75,7 @@ class StaffRecommendationServiceTest {
         catalogService, staffLookupService, feedbackService, slotService);
   }
 
-  private static StaffDay dayWithWait(long estimatedWaitMinutes) {
+  private static StaffDay dayWithWait(Long estimatedWaitMinutes) {
     return new StaffDay(
         List.of(new SlotResponse(NINE, NINE.plusMinutes(30), 1, estimatedWaitMinutes)), 12, 0);
   }

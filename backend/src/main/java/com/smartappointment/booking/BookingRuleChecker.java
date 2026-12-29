@@ -64,25 +64,22 @@ class BookingRuleChecker {
 
   /**
    * Under the lock: the capacity count (SLOT_TAKEN). Returns the slot's estimated wait in minutes
-   * (Eq. 4).
+   * (Eq. 4), null while the service has none.
    */
-  long checkCapacity(BookingContext context, Slot slot) {
+  Long checkCapacity(BookingContext context, Slot slot) {
     return checkCapacity(context, slot, loadDay(context, slot));
   }
 
   /** As {@link #checkCapacity}, with the moved appointment left out of the count (UC-4). */
-  long checkCapacityForMove(BookingContext context, Slot slot, Long movedAppointmentId) {
+  Long checkCapacityForMove(BookingContext context, Slot slot, Long movedAppointmentId) {
     return checkCapacity(context, slot, loadDay(context, slot).without(movedAppointmentId));
   }
 
-  private long checkCapacity(BookingContext context, Slot slot, BookedDay bookedDay) {
+  private Long checkCapacity(BookingContext context, Slot slot, BookedDay bookedDay) {
     BookingProblem.SLOT_TAKEN.unless(bookedDay.countOverlapping(slot) < context.capacity());
-    Instant firstPossibleStart =
-        SlotWaitEstimator.firstPossibleStart(dayGridOf(context, slot.start()), clock.instant());
     return bookedDay
-        .waitEstimator(context.capacity(), firstPossibleStart)
-        .estimateWait(slot, context.learnedDuration())
-        .toMinutes();
+        .estimates(context.capacity(), dayGridOf(context, slot.start()), clock.instant())
+        .minutesAt(slot.start());
   }
 
   private void checkWindow(BookingContext context, Instant start) {
@@ -99,23 +96,28 @@ class BookingRuleChecker {
   }
 
   private BookedDay loadDay(BookingContext context, Slot slot) {
-    LocalDate date = LocalDate.ofInstant(slot.start(), context.zone());
-    return bookedDayLoader.load(context.staffId(), date, context.zone());
+    return bookedDayLoader.load(context, LocalDate.ofInstant(slot.start(), context.zone()));
   }
 
   private static List<Slot> dayGridOf(BookingContext context, Instant start) {
     return SlotGenerator.generate(context, LocalDate.ofInstant(start, context.zone()));
   }
 
-  /** SRS 2.5 max_active_per_user, counted per service: the rule belongs to the service. */
+  /**
+   * SRS 2.5 max_active_per_user, counted per service: the rule belongs to the service. An
+   * appointment that is over does not count, even if staff never closed it.
+   */
   private boolean hasRoomForAnotherBooking(BookingContext context, Long customerId) {
     Integer maxActivePerUser = context.rule().maxActivePerUser();
     if (maxActivePerUser == null) {
       return true;
     }
     long active =
-        appointmentRepository.countByCustomerIdAndServiceIdAndStatusIn(
-            customerId, context.service().serviceId(), AppointmentStatus.HOLDING_CAPACITY);
+        appointmentRepository.countByCustomerIdAndServiceIdAndStatusInAndEndTimeAfter(
+            customerId,
+            context.service().serviceId(),
+            AppointmentStatus.HOLDING_CAPACITY,
+            clock.instant());
     return active < maxActivePerUser;
   }
 }

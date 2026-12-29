@@ -11,11 +11,10 @@ import static org.mockito.Mockito.when;
 
 import com.smartappointment.booking.AppointmentStatus;
 import com.smartappointment.booking.dto.AppointmentRecord;
-import com.smartappointment.catalog.CatalogService;
-import com.smartappointment.catalog.dto.ServiceResponse;
+import com.smartappointment.catalog.ServiceHistoryService;
+import com.smartappointment.estimation.LearnedServices;
 import com.smartappointment.schedule.ScheduleLookupService;
 import com.smartappointment.schedule.dto.WorkingPeriod;
-import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
@@ -41,21 +40,18 @@ class EstimatedWaitsTest {
   private static final Instant NINE = Instant.parse("2026-12-01T09:00:00Z");
   private static final long ADVISING = 7L;
 
-  @Mock private CatalogService catalogService;
+  @Mock private ServiceHistoryService serviceHistoryService;
   @Mock private ScheduleLookupService scheduleLookupService;
 
   private EstimatedWaits estimatedWaits;
 
   @BeforeEach
   void givenA30MinuteSlotGridWithA40MinuteLearnedDuration() {
-    when(catalogService.findServices(any()))
-        .thenReturn(
-            List.of(
-                new ServiceResponse(
-                    ADVISING, 1L, "Advising", null, 30, new BigDecimal("40.0"), 0, true)));
+    when(serviceHistoryService.findLearnedServices(any()))
+        .thenReturn(Map.of(ADVISING, LearnedServices.steady(40)));
     when(scheduleLookupService.findWorkingPeriods(anyLong(), any(DayOfWeek.class)))
         .thenReturn(List.of(new WorkingPeriod(LocalTime.of(9, 0), LocalTime.of(16, 0))));
-    estimatedWaits = new EstimatedWaits(catalogService, scheduleLookupService);
+    estimatedWaits = new EstimatedWaits(serviceHistoryService, scheduleLookupService);
   }
 
   @Test
@@ -69,10 +65,9 @@ class EstimatedWaitsTest {
     Map<Long, Duration> waits = estimatedWaits.byAppointment(day, Map.of(1L, 1), UTC);
 
     // Starts 09:00, 09:40, 10:20 against slots at 09:00, 09:30, 10:00.
-    assertThat(waits)
-        .containsEntry(1L, Duration.ZERO)
-        .containsEntry(2L, Duration.ofMinutes(10))
-        .containsEntry(3L, Duration.ofMinutes(20));
+    assertThat(waits.get(1L)).isZero();
+    assertThat(waits.get(2L)).isCloseTo(Duration.ofMinutes(10), Duration.ofSeconds(10));
+    assertThat(waits.get(3L)).isCloseTo(Duration.ofMinutes(20), Duration.ofSeconds(10));
   }
 
   @Test
@@ -97,6 +92,6 @@ class EstimatedWaitsTest {
   private static AppointmentRecord appointment(long id, AppointmentStatus status, int startMinute) {
     Instant start = NINE.plus(Duration.ofMinutes(startMinute));
     return new AppointmentRecord(
-        id, 1L, ADVISING, status, start, start.plus(Duration.ofMinutes(30)), null, null);
+        id, 1L, ADVISING, status, start, start.plus(Duration.ofMinutes(30)), null, null, null);
   }
 }

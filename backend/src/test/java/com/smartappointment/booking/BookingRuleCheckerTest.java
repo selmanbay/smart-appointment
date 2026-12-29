@@ -9,6 +9,7 @@ import static com.smartappointment.booking.SlotFixtures.advising;
 import static com.smartappointment.booking.SlotFixtures.bookedAt;
 import static com.smartappointment.booking.SlotFixtures.localTime;
 import static com.smartappointment.booking.SlotFixtures.nothingBooked;
+import static com.smartappointment.booking.SlotFixtures.queued;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -20,7 +21,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.smartappointment.catalog.StaffLookupService;
 import com.smartappointment.common.web.BusinessRuleException;
-import com.smartappointment.estimation.ScheduledService;
 import com.smartappointment.schedule.dto.AppointmentRuleResponse;
 import java.time.Clock;
 import java.time.Duration;
@@ -55,9 +55,7 @@ class BookingRuleCheckerTest {
             bookedDayLoader,
             staffLookupService,
             Clock.fixed(THURSDAY_TEN, ISTANBUL));
-    lenient()
-        .when(bookedDayLoader.load(eq(STAFF_ID), any(), eq(ISTANBUL)))
-        .thenReturn(nothingBooked());
+    lenient().when(bookedDayLoader.load(any(), any())).thenReturn(nothingBooked());
   }
 
   @Test
@@ -74,7 +72,7 @@ class BookingRuleCheckerTest {
     assertThat(estimatedWaitMinutes).isZero();
     InOrder lockThenCount = inOrder(staffLookupService, bookedDayLoader);
     lockThenCount.verify(staffLookupService).lockStaffMember(STAFF_ID);
-    lockThenCount.verify(bookedDayLoader).load(STAFF_ID, MONDAY, ISTANBUL);
+    lockThenCount.verify(bookedDayLoader).load(context, MONDAY);
   }
 
   @Test
@@ -97,8 +95,8 @@ class BookingRuleCheckerTest {
     AppointmentRuleResponse twoActive = new AppointmentRuleResponse(null, null, null, 2);
     lenient()
         .when(
-            appointmentRepository.countByCustomerIdAndServiceIdAndStatusIn(
-                eq(CUSTOMER_ID), anyLong(), any()))
+            appointmentRepository.countByCustomerIdAndServiceIdAndStatusInAndEndTimeAfter(
+                eq(CUSTOMER_ID), anyLong(), any(), eq(THURSDAY_TEN)))
         .thenReturn(2L);
 
     assertRejected(advising(1, twoActive), localTime(MONDAY, 9, 0), "ACTIVE_LIMIT_REACHED");
@@ -114,7 +112,7 @@ class BookingRuleCheckerTest {
   @Test
   void aFullSlotIsTaken() {
     lenient()
-        .when(bookedDayLoader.load(STAFF_ID, MONDAY, ISTANBUL))
+        .when(bookedDayLoader.load(any(), eq(MONDAY)))
         .thenReturn(bookedAt(localTime(MONDAY, 9, 0), 30));
 
     assertRejected(advising(1, NO_RULE), localTime(MONDAY, 9, 0), "SLOT_TAKEN");
@@ -123,7 +121,7 @@ class BookingRuleCheckerTest {
   @Test
   void capacityTwoTakesASecondBookingForTheSameSlot() {
     lenient()
-        .when(bookedDayLoader.load(STAFF_ID, MONDAY, ISTANBUL))
+        .when(bookedDayLoader.load(any(), eq(MONDAY)))
         .thenReturn(bookedAt(localTime(MONDAY, 9, 0), 30));
 
     assertThat(book(advising(2, NO_RULE), localTime(MONDAY, 9, 0))).isZero();
@@ -132,7 +130,7 @@ class BookingRuleCheckerTest {
   @Test
   void theEstimatedWaitIncludesALateRunBeforeTheSlot() {
     lenient()
-        .when(bookedDayLoader.load(STAFF_ID, MONDAY, ISTANBUL))
+        .when(bookedDayLoader.load(any(), eq(MONDAY)))
         .thenReturn(bookedAt(localTime(MONDAY, 9, 0), 45));
 
     assertThat(book(advising(1, NO_RULE), localTime(MONDAY, 9, 30))).isEqualTo(15);
@@ -167,7 +165,9 @@ class BookingRuleCheckerTest {
   void aMoveIgnoresTheActiveLimitBecauseItAddsNoAppointment() {
     AppointmentRuleResponse oneActive = new AppointmentRuleResponse(null, null, null, 1);
     lenient()
-        .when(appointmentRepository.countByCustomerIdAndServiceIdAndStatusIn(any(), any(), any()))
+        .when(
+            appointmentRepository.countByCustomerIdAndServiceIdAndStatusInAndEndTimeAfter(
+                any(), any(), any(), any()))
         .thenReturn(1L);
 
     Slot slot = checker.checkMove(advising(1, oneActive), localTime(MONDAY, 10, 0));
@@ -181,12 +181,9 @@ class BookingRuleCheckerTest {
     Appointment moving = appointment(7L, localTime(MONDAY, 9, 0));
     moving.setEndTime(localTime(MONDAY, 9, 45));
     lenient()
-        .when(bookedDayLoader.load(STAFF_ID, MONDAY, ISTANBUL))
+        .when(bookedDayLoader.load(any(), eq(MONDAY)))
         .thenReturn(
-            new BookedDay(
-                List.of(moving),
-                List.of(new ScheduledService(localTime(MONDAY, 9, 0), Duration.ofMinutes(45))),
-                1));
+            new BookedDay(List.of(moving), List.of(queued(localTime(MONDAY, 9, 0), 45)), 1, true));
     BookingContext context = advising(1, NO_RULE);
     Slot slot = checker.checkMove(context, localTime(MONDAY, 9, 30));
 

@@ -40,8 +40,4 @@ enum StatusTransition {
     stamp.accept(appointment, now);
     appointment.setStatus(to);
   }
-
-  boolean completesService() {
-    return to == AppointmentStatus.COMPLETED;
-  }
 }

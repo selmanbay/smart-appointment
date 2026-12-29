@@ -17,15 +17,36 @@ const BOOKED: Appointment = {
 };
 
 describe('AppointmentDetail (UC-8)', () => {
-  it('enables only the actions allowed from the current status', () => {
+  it('offers only the actions allowed from the current status', () => {
     renderWithTheme(
       <AppointmentDetail appointment={BOOKED} isSaving={false} onChangeStatus={vi.fn()} />,
     );
 
     expect(screen.getByRole('button', { name: 'Check in' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Mark no-show' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Start service' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Complete' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Start service' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Complete' })).not.toBeInTheDocument();
+  });
+
+  it('shows the estimated wait while the customer is waiting', () => {
+    renderWithTheme(
+      <AppointmentDetail appointment={BOOKED} isSaving={false} onChangeStatus={vi.fn()} />,
+    );
+
+    expect(screen.getByText('5 min')).toBeInTheDocument();
+  });
+
+  it('drops the estimate once the service has started', () => {
+    renderWithTheme(
+      <AppointmentDetail
+        appointment={{ ...BOOKED, status: 'IN_SERVICE' }}
+        isSaving={false}
+        onChangeStatus={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('5 min')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Complete' })).toBeEnabled();
   });
 
   it('reports the chosen status', () => {

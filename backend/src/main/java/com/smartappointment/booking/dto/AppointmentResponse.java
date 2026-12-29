@@ -29,7 +29,7 @@ public record AppointmentResponse(
   public record ServiceReference(Long serviceId, String name) {}
 
   /** The staff member who serves the appointment. */
-  public record StaffReference(Long staffId, String fullName) {}
+  public record StaffReference(Long staffId, String fullName, String photoUrl) {}
 
   /** The customer who booked it. */
   public record CustomerReference(Long userId, String fullName) {}

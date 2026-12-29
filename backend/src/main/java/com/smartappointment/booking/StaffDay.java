@@ -10,4 +10,9 @@ import java.util.List;
 record StaffDay(List<SlotResponse> freeSlots, int totalSlots, int bookedSlots) {
 
   static final StaffDay DAY_OFF = new StaffDay(List.of(), 0, 0);
+
+  /** Between 0 and 1. */
+  double bookedShare() {
+    return totalSlots == 0 ? 0 : (double) bookedSlots / totalSlots;
+  }
 }

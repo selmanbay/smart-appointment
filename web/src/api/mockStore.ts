@@ -37,6 +37,7 @@ export const STAFF: Omit<StaffOption, 'nextFreeTime' | 'isRecommended'>[] = [
   {
     staffId: 1,
     fullName: 'Maya Chen',
+    photoUrl: '/staff/maya-chen.jpg',
     title: 'Academic advisor',
     estimatedWaitMinutes: 5,
     bookedSlots: 6,
@@ -46,6 +47,7 @@ export const STAFF: Omit<StaffOption, 'nextFreeTime' | 'isRecommended'>[] = [
   {
     staffId: 2,
     fullName: 'Daniel Brooks',
+    photoUrl: '/staff/daniel-brooks.jpg',
     title: 'Senior advisor',
     estimatedWaitMinutes: 15,
     bookedSlots: 11,

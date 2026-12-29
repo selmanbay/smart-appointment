@@ -1,5 +1,7 @@
 package com.smartappointment.catalog;
 
+import com.smartappointment.estimation.LearnedService;
+import com.smartappointment.estimation.ServiceHistory;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -7,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /**
  * Something an organization offers for booking, with an expected and a learned duration (SRS Table
@@ -35,6 +38,18 @@ public class Service {
 
   @Column(name = "learned_duration_min", precision = 7, scale = 2)
   private BigDecimal learnedDurationMin;
+
+  @Column(name = "completed_count", nullable = false)
+  private int completedCount;
+
+  @Column(name = "mean_log_duration")
+  private Double meanLogDuration;
+
+  @Column(name = "mean_squared_log_duration")
+  private Double meanSquaredLogDuration;
+
+  @Column(name = "no_show_count", nullable = false)
+  private int noShowCount;
 
   @Column(name = "buffer_min", nullable = false)
   private int bufferMin;
@@ -86,8 +101,30 @@ public class Service {
     return learnedDurationMin;
   }
 
-  public void setLearnedDurationMin(BigDecimal learnedDurationMin) {
-    this.learnedDurationMin = learnedDurationMin;
+  /** What the waiting estimate uses: the expected duration and the learned averages (ADR-0023). */
+  public LearnedService toLearnedService() {
+    ServiceHistory history =
+        completedCount == 0
+            ? ServiceHistory.NONE
+            : new ServiceHistory(
+                completedCount,
+                learnedDurationMin.doubleValue(),
+                meanLogDuration,
+                meanSquaredLogDuration);
+    return new LearnedService(expectedDurationMin, history, noShowCount);
+  }
+
+  /** Stores the averages after a completed appointment (SRS Eq. 3). */
+  public void setHistory(ServiceHistory history) {
+    this.completedCount = history.completedServices();
+    this.learnedDurationMin =
+        BigDecimal.valueOf(history.meanMinutes()).setScale(2, RoundingMode.HALF_UP);
+    this.meanLogDuration = history.meanLog();
+    this.meanSquaredLogDuration = history.meanSquaredLog();
+  }
+
+  public void countNoShow() {
+    noShowCount++;
   }
 
   public int getBufferMin() {

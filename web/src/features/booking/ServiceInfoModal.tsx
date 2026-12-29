@@ -85,8 +85,8 @@ function RuleDetails({
   }
   return (
     <Stack gap={6}>
-      <Text size="xs" fw={600} c="dimmed" tt="uppercase">
-        Booking and cancellation rules
+      <Text size="sm" fw={600}>
+        Rules
       </Text>
       {rule.maxAdvanceDays !== null && (
         <InfoRow label="Book up to" value={`${String(rule.maxAdvanceDays)} days in advance`} />

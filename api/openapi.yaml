@@ -157,7 +157,6 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
-  # ---------------------------------------------------------------- organizations
   /organizations:
     get:
       tags: [organizations]
@@ -957,6 +956,73 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /organizations/{organizationId}/waiting-estimate:
+    parameters:
+      - { $ref: '#/components/parameters/OrganizationId' }
+    get:
+      tags: [services]
+      operationId: getWaitingEstimate
+      summary: How the organization's waiting estimates are made (owner)
+      description: >-
+        The two settings the owner chooses, and what the completed appointments of every active
+        service have taught the system so far (SRS Eq. 3 and 4, ADR-0023).
+      x-srs: UC-12, UC-19
+      x-rate-limit-group: default
+      responses:
+        '200':
+          description: The settings and one entry per active service.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WaitingEstimate' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [services]
+      operationId: updateWaitingEstimate
+      summary: Change the settings of the waiting estimates (owner)
+      x-srs: UC-12, UC-19
+      x-rate-limit-group: default
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WaitingEstimateSettings' }
+      responses:
+        '200':
+          description: The new settings and one entry per active service.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WaitingEstimate' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /organizations/{organizationId}/duration-suggestions:
+    parameters:
+      - { $ref: '#/components/parameters/OrganizationId' }
+    get:
+      tags: [analytics]
+      operationId: listDurationSuggestions
+      summary: Services whose booked duration does not fit the measured one (owner)
+      description: >-
+        Replays the service times measured in the last 90 days through a fully booked run of slots
+        (SRS Eq. 4) and suggests the shortest duration at which nobody in the run waits more than
+        five minutes on average. Only services that need a change are listed; an addition to the SRS (ADR-0022).
+      x-srs: UC-12, UC-15
+      x-rate-limit-group: default
+      responses:
+        '200':
+          description: One suggestion per active service that needs one, the longest wait first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DurationSuggestion' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1181,7 +1247,10 @@ components:
         name: { type: string }
         address: { type: [string, 'null'] }
         timezone: { type: string, example: Europe/Istanbul }
-        logoUrl: { type: [string, 'null'], format: uri }
+        logoUrl:
+          type: [string, 'null']
+          description: Logo of the organization; an https address or a path on the web app.
+          example: /organizations/northbridge.svg
         terminology:
           type: object
           description: Words the organization uses instead of the defaults, for example `{"customer":"student","staff":"advisor"}`.
@@ -1216,7 +1285,11 @@ components:
         name: { type: string, maxLength: 200 }
         address: { type: string, maxLength: 500 }
         timezone: { type: string }
-        logoUrl: { type: string, format: uri }
+        logoUrl:
+          type: string
+          maxLength: 500
+          pattern: '^$|^https://\S+$|^/[^/\s]\S*$'
+          description: An https address or a path on the web app; an empty text removes the logo.
         terminology:
           type: object
           additionalProperties: { type: string }
@@ -1235,7 +1308,7 @@ components:
         expectedDurationMinutes: { type: integer, minimum: 1 }
         learnedDurationMinutes:
           type: [number, 'null']
-          description: EWMA of recorded durations (SRS Eq. 3); null until the first completed appointment.
+          description: Adaptive mean of recorded durations (SRS Eq. 3); null until the first completed appointment.
         bufferMinutes: { type: integer, minimum: 0 }
         isActive: { type: boolean }
     ServiceRequest:
@@ -1273,6 +1346,7 @@ components:
         userId: { type: integer, format: int64 }
         fullName: { type: string }
         title: { type: [string, 'null'] }
+        photoUrl: { $ref: '#/components/schemas/PhotoUrl' }
         capacity:
           type: integer
           minimum: 1
@@ -1281,6 +1355,10 @@ components:
         serviceIds:
           type: array
           items: { type: integer, format: int64 }
+    PhotoUrl:
+      type: [string, 'null']
+      description: Picture of the staff member; an https address or a path on the web app.
+      example: /staff/maya-chen.jpg
     CreateStaffRequest:
       type: object
       required: [fullName, email]
@@ -1294,6 +1372,11 @@ components:
       minProperties: 1
       properties:
         title: { type: string, maxLength: 100 }
+        photoUrl:
+          type: string
+          maxLength: 500
+          pattern: '^$|^https://\S+$|^/[^/\s]\S*$'
+          description: An https address or a path on the web app; an empty text removes the picture.
         capacity: { type: integer, minimum: 1 }
         isActive: { type: boolean }
 
@@ -1343,15 +1426,16 @@ components:
       enum: [BOOKED, CHECKED_IN, IN_SERVICE, COMPLETED, CANCELLED, NO_SHOW]
     StaffOption:
       type: object
-      required: [staffId, fullName, rank, isRecommended, estimatedWaitMinutes, bookedSlots, totalSlots]
+      required: [staffId, fullName, rank, isRecommended, bookedSlots, totalSlots]
       properties:
         staffId: { type: integer, format: int64 }
         fullName: { type: string }
         title: { type: [string, 'null'] }
+        photoUrl: { $ref: '#/components/schemas/PhotoUrl' }
         rank:
           type: integer
           minimum: 1
-          description: 1 = shortest estimated wait.
+          description: 1 = shortest estimated wait, or fewest bookings while the service has no estimates yet.
         isRecommended: { type: boolean }
         recommendationReason:
           type: [string, 'null']
@@ -1359,9 +1443,11 @@ components:
           example: Shortest estimated wait
         nextFreeSlot: { type: [string, 'null'], format: date-time }
         estimatedWaitMinutes:
-          type: integer
+          type: [integer, 'null']
           minimum: 0
-          description: SRS Eq. 4 for the next free slot.
+          description: >-
+            Mean wait at the next free slot (SRS Eq. 4). Null when there is no free slot, or when
+            the service has fewer completed appointments than `trainingServices`.
         bookedSlots: { type: integer, minimum: 0 }
         totalSlots:
           type: integer
@@ -1370,12 +1456,15 @@ components:
         meanRating: { type: [number, 'null'], minimum: 1, maximum: 5 }
     Slot:
       type: object
-      required: [start, end, remainingCapacity, estimatedWaitMinutes]
+      required: [start, end, remainingCapacity]
       properties:
         start: { type: string, format: date-time }
         end: { type: string, format: date-time }
         remainingCapacity: { type: integer, minimum: 1 }
-        estimatedWaitMinutes: { type: integer, minimum: 0 }
+        estimatedWaitMinutes:
+          type: [integer, 'null']
+          minimum: 0
+          description: Mean wait in this slot (SRS Eq. 4); null while the service has too few completed appointments.
     BookingRequest:
       type: object
       required: [serviceId, staffId, start]
@@ -1414,6 +1503,7 @@ components:
           properties:
             staffId: { type: integer, format: int64 }
             fullName: { type: string }
+            photoUrl: { $ref: '#/components/schemas/PhotoUrl' }
         customer:
           type: object
           required: [userId, fullName]
@@ -1425,7 +1515,9 @@ components:
         status: { $ref: '#/components/schemas/AppointmentStatus' }
         estimatedWaitMinutes:
           type: [integer, 'null']
-          description: SRS Eq. 4; only for BOOKED and CHECKED_IN appointments.
+          description: >-
+            SRS Eq. 4; only for BOOKED and CHECKED_IN appointments, and null while the service has
+            too few completed appointments.
         bookedAt: { type: string, format: date-time }
         cancelledAt: { type: [string, 'null'], format: date-time }
         checkedInAt: { type: [string, 'null'], format: date-time }
@@ -1501,6 +1593,18 @@ components:
           minimum: 0
           maximum: 1
           description: SRS Eq. 2.
+        arrivalsPerHour:
+          type: [number, 'null']
+          minimum: 0
+          description: >-
+            Lambda: appointments whose customer came, or is expected to come, per hour of working
+            time; null when nobody works in the period.
+        servicesPerHour:
+          type: [number, 'null']
+          minimum: 0
+          description: >-
+            Mu: 60 / mean measured service time in minutes, from service start to completion;
+            waiting is not part of it. Null when no service was measured.
         meanRating: { type: [number, 'null'] }
         meanEstimatedWaitMinutes:
           type: [number, 'null']
@@ -1530,3 +1634,96 @@ components:
                 properties:
                   staffId: { type: integer, format: int64 }
                   fullName: { type: string }
+    WaitingEstimateSettings:
+      type: object
+      required: [lastServiceWeight, trainingServices]
+      properties:
+        lastServiceWeight:
+          type: number
+          minimum: 0.01
+          maximum: 0.5
+          default: 0.05
+          description: >-
+            Alpha of SRS Eq. 3: the share of the newest service in the learned duration once
+            1 / alpha services are measured. Before that every service counts equally.
+        trainingServices:
+          type: integer
+          minimum: 5
+          maximum: 500
+          default: 30
+          description: Completed appointments a service needs before customers see its estimates.
+    WaitingEstimate:
+      allOf:
+        - { $ref: '#/components/schemas/WaitingEstimateSettings' }
+        - type: object
+          required: [services]
+          properties:
+            services:
+              type: array
+              items: { $ref: '#/components/schemas/ServiceLearning' }
+    ServiceLearning:
+      type: object
+      required: [serviceId, serviceName, completedServices, isEstimateReady, noShowRate]
+      properties:
+        serviceId: { type: integer, format: int64 }
+        serviceName: { type: string }
+        completedServices:
+          type: integer
+          minimum: 0
+          description: Completed appointments measured so far.
+        isEstimateReady:
+          type: boolean
+          description: True when `completedServices` has reached `trainingServices`.
+        meanDurationMinutes:
+          type: [number, 'null']
+          description: The learned duration (SRS Eq. 3); null before the first completed appointment.
+        servicesPerHour:
+          type: [number, 'null']
+          description: Mu, 60 / `meanDurationMinutes`.
+        distribution:
+          type: [string, 'null']
+          enum: ['EXPONENTIAL', 'GAMMA', 'LOGNORMAL', null]
+          description: >-
+            The distribution of the service time that Eq. 4 uses. EXPONENTIAL below 30 completed
+            appointments; afterwards the one that fits the measurements best (lowest AIC).
+        noShowRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: No-shows / (no-shows + completed appointments).
+    DurationOption:
+      type: object
+      description: A duration and the mean wait at each place of a fully booked run of slots.
+      required: [durationMinutes, meanWaitMinutesByPosition]
+      properties:
+        durationMinutes: { type: integer, minimum: 1 }
+        meanWaitMinutesByPosition:
+          type: array
+          description: First appointment of the run first, one entry per appointment that fits in it.
+          items: { type: number, minimum: 0 }
+    DurationSuggestion:
+      type: object
+      required:
+        - serviceId
+        - serviceName
+        - measuredAppointments
+        - measuredDays
+        - medianDurationMinutes
+        - runMinutes
+        - current
+        - suggested
+      properties:
+        serviceId: { type: integer, format: int64 }
+        serviceName: { type: string }
+        measuredAppointments:
+          type: integer
+          description: Completed appointments the suggestion is based on.
+        measuredDays:
+          type: integer
+          description: How many days back those appointments go.
+        medianDurationMinutes: { type: number }
+        runMinutes:
+          type: integer
+          description: Length of the fully booked run that both options are compared on.
+        current: { $ref: '#/components/schemas/DurationOption' }
+        suggested: { $ref: '#/components/schemas/DurationOption' }

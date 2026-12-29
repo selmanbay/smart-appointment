@@ -1,29 +1,14 @@
 import { Badge, Button, Group, Stack, Text } from '@mantine/core';
-import { notifications } from '@mantine/notifications';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { listServices, listStaff, updateStaffMember } from '../../api/catalogApi';
-import type { StaffMember } from '../../api/types';
-import { Panel } from '../../components/layout/Panel';
+import { listServices, listStaff } from '../../api/catalogApi';
+import type { Service, StaffMember } from '../../api/types';
+import { formatCount } from '../../components/format';
+import { Rows } from '../../components/layout/Rows';
+import { ProfilePhoto } from '../../components/profile-photo/ProfilePhoto';
+import { EditStaffModal } from './EditStaffModal';
 import { AddStaffModal, AssignServicesModal } from './StaffModals';
-
-function useToggleStaff(organizationId: number) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (member: StaffMember) =>
-      updateStaffMember(member.staffId, { isActive: !member.isActive }),
-    onSuccess: async (updated) => {
-      notifications.show({
-        title: updated.isActive ? 'Staff activated' : 'Staff deactivated',
-        message: updated.fullName,
-      });
-      await queryClient.invalidateQueries({ queryKey: ['staff', organizationId] });
-    },
-    onError: (error) => {
-      notifications.show({ color: 'red', title: 'Update failed', message: error.message });
-    },
-  });
-}
+import { ToggleStaffDialog } from './ToggleStaffDialog';
 
 function useStaffTabData(organizationId: number) {
   const staffQuery = useQuery({
@@ -37,20 +22,26 @@ function useStaffTabData(organizationId: number) {
   return { staffList: staffQuery.data ?? [], services: servicesQuery.data ?? [] };
 }
 
+type StaffDialog = 'edit' | 'services' | 'toggle';
+
+interface OpenDialog {
+  name: StaffDialog;
+  member: StaffMember;
+}
+
 /** UC-11: owner staff directory, invitations and service assignments. */
 export function StaffTab({
   organizationId,
 }: Readonly<{ organizationId: number }>): React.JSX.Element {
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [assignTarget, setAssignTarget] = useState<StaffMember | null>(null);
+  const [openDialog, setOpenDialog] = useState<OpenDialog | null>(null);
   const { staffList, services } = useStaffTabData(organizationId);
-  const toggleMutation = useToggleStaff(organizationId);
 
   return (
-    <Stack gap="md">
-      <Group justify="flex-end">
+    <Stack gap="xl">
+      <Group justify="space-between">
+        <Text c="dimmed">{formatCount(staffList.length, 'staff member')}</Text>
         <Button
-          size="sm"
           onClick={() => {
             setIsAddOpen(true);
           }}
@@ -60,10 +51,16 @@ export function StaffTab({
       </Group>
       <StaffList
         staffList={staffList}
-        isSaving={toggleMutation.isPending}
-        onAssign={setAssignTarget}
-        onToggle={(member) => {
-          toggleMutation.mutate(member);
+        onOpen={(name, member) => {
+          setOpenDialog({ name, member });
+        }}
+      />
+      <StaffDialogs
+        organizationId={organizationId}
+        services={services}
+        openDialog={openDialog}
+        onClose={() => {
+          setOpenDialog(null);
         }}
       />
       <AddStaffModal
@@ -73,93 +70,134 @@ export function StaffTab({
           setIsAddOpen(false);
         }}
       />
+    </Stack>
+  );
+}
+
+function StaffDialogs({
+  organizationId,
+  services,
+  openDialog,
+  onClose,
+}: Readonly<{
+  organizationId: number;
+  services: Service[];
+  openDialog: OpenDialog | null;
+  onClose: () => void;
+}>): React.JSX.Element {
+  const findMember = (name: StaffDialog): StaffMember | null =>
+    openDialog?.name === name ? openDialog.member : null;
+  const assignTarget = findMember('services');
+  return (
+    <>
+      <EditStaffModal
+        organizationId={organizationId}
+        member={findMember('edit')}
+        onClose={onClose}
+      />
+      <ToggleStaffDialog
+        organizationId={organizationId}
+        member={findMember('toggle')}
+        onClose={onClose}
+      />
       <AssignServicesModal
         key={assignTarget?.staffId ?? 'closed'}
         organizationId={organizationId}
         member={assignTarget}
         services={services}
-        onClose={() => {
-          setAssignTarget(null);
-        }}
+        onClose={onClose}
       />
-    </Stack>
+    </>
   );
 }
 
 function StaffList({
   staffList,
-  isSaving,
-  onAssign,
-  onToggle,
+  onOpen,
 }: Readonly<{
   staffList: StaffMember[];
-  isSaving: boolean;
-  onAssign: (member: StaffMember) => void;
-  onToggle: (member: StaffMember) => void;
+  onOpen: (name: StaffDialog, member: StaffMember) => void;
 }>): React.JSX.Element {
   if (staffList.length === 0) {
     return <Text c="dimmed">No staff members yet. Add a staff member to start scheduling.</Text>;
   }
   return (
-    <Stack gap="sm">
+    <Rows>
       {staffList.map((member) => (
         <StaffRow
           key={member.staffId}
           member={member}
-          isSaving={isSaving}
-          onAssign={() => {
-            onAssign(member);
-          }}
-          onToggle={() => {
-            onToggle(member);
+          onOpen={(name) => {
+            onOpen(name, member);
           }}
         />
       ))}
-    </Stack>
+    </Rows>
   );
 }
 
 function StaffRow({
   member,
-  isSaving,
-  onAssign,
-  onToggle,
+  onOpen,
 }: Readonly<{
   member: StaffMember;
-  isSaving: boolean;
-  onAssign: () => void;
-  onToggle: () => void;
+  onOpen: (name: StaffDialog) => void;
 }>): React.JSX.Element {
   return (
-    <Panel>
-      <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
-        <Stack gap={4}>
+    <Group justify="space-between" gap="md">
+      <Group wrap="nowrap" gap="lg">
+        <ProfilePhoto photoUrl={member.photoUrl} size={64} />
+        <Stack gap={2}>
           <Group gap="xs">
             <Text fw={600}>{member.fullName}</Text>
-            <Badge color={member.isActive ? 'accent' : 'gray'}>
-              {member.isActive ? 'ACTIVE' : 'INACTIVE'}
-            </Badge>
+            {!member.isActive && <Badge color="gray">Inactive</Badge>}
           </Group>
+          <Text size="sm">{member.title ?? 'Staff'}</Text>
           <Text size="sm" c="dimmed">
-            {member.title ?? 'Staff'} · capacity {member.capacity} · {member.serviceIds.length}{' '}
-            services assigned
+            {formatCount(member.serviceIds.length, 'service')}, capacity {member.capacity}
           </Text>
         </Stack>
-        <Group gap="xs">
-          <Button variant="default" size="xs" onClick={onAssign}>
-            Assign services
-          </Button>
-          <Button
-            variant="subtle"
-            color={member.isActive ? 'red' : 'accent'}
-            size="xs"
-            loading={isSaving}
-            onClick={onToggle}
-          >
-            {member.isActive ? 'Deactivate' : 'Activate'}
-          </Button>
-        </Group>
       </Group>
-    </Panel>
+      <StaffActions member={member} onOpen={onOpen} />
+    </Group>
+  );
+}
+
+function StaffActions({
+  member,
+  onOpen,
+}: Readonly<{
+  member: StaffMember;
+  onOpen: (name: StaffDialog) => void;
+}>): React.JSX.Element {
+  return (
+    <Group gap="xs">
+      <Button
+        variant="default"
+        aria-label={`Edit ${member.fullName}`}
+        onClick={() => {
+          onOpen('edit');
+        }}
+      >
+        Edit
+      </Button>
+      <Button
+        variant="default"
+        onClick={() => {
+          onOpen('services');
+        }}
+      >
+        Assign services
+      </Button>
+      <Button
+        variant="subtle"
+        color={member.isActive ? 'red' : 'accent'}
+        onClick={() => {
+          onOpen('toggle');
+        }}
+      >
+        {member.isActive ? 'Deactivate' : 'Activate'}
+      </Button>
+    </Group>
   );
 }

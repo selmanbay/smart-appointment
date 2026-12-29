@@ -1,0 +1,4 @@
+/* The heading takes the focus only to announce the step; it is not a control. */
+.heading:focus {
+  outline: none;
+}

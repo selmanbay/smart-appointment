@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -36,6 +37,12 @@ public class Organization {
   @JdbcTypeCode(SqlTypes.JSON)
   @Column(name = "terminology", nullable = false)
   private Map<String, String> terminology = new HashMap<>();
+
+  @Column(name = "last_service_weight", precision = 3, scale = 2, nullable = false)
+  private BigDecimal lastServiceWeight = new BigDecimal("0.05");
+
+  @Column(name = "training_services", nullable = false)
+  private int trainingServices = 30;
 
   @Column(name = "is_active", nullable = false)
   private boolean isActive = true;
@@ -89,6 +96,22 @@ public class Organization {
 
   public void setTerminology(Map<String, String> terminology) {
     this.terminology = terminology;
+  }
+
+  public BigDecimal getLastServiceWeight() {
+    return lastServiceWeight;
+  }
+
+  public void setLastServiceWeight(BigDecimal lastServiceWeight) {
+    this.lastServiceWeight = lastServiceWeight;
+  }
+
+  public int getTrainingServices() {
+    return trainingServices;
+  }
+
+  public void setTrainingServices(int trainingServices) {
+    this.trainingServices = trainingServices;
   }
 
   public boolean isActive() {

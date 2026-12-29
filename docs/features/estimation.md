@@ -16,11 +16,19 @@ In progress
 
 ## Open questions
 
+- [ ] Accept ADR-0023: default α 0.05, 30 services before estimates, distribution chosen by the data (team).
 - [x] For a service with no completed appointments, does learned_duration start at expected_duration? Yes, see ADR-0017.
 - [ ] When no staff member has a free slot that day, should anyone be marked recommended? B7 recommends nobody. (Selman)
 - [ ] `bookedSlots` counts the day's appointments except cancelled ones (completed and no-show included), and `meanRating` is rounded to one decimal. Does that match the staff card? (Selman)
 
 ## Log
+
+### 2026-12-28 · baris · backend, api
+
+- **Done:** The estimated wait uses the distribution of the service times, the no-show share and services already in progress, instead of adding up means. Each service learns from its completed appointments (weight `max(1/n, α)`) and picks exponential, gamma or lognormal by its data from 30 services on. No estimate is shown before the training number is reached; staff are then ordered by how full the day is. The owner reads and changes α and the training number at `/organizations/{id}/waiting-estimate`.
+- **Why:** Supervisor feedback of 2026-12-21 and 2026-12-28: explain λ and μ, adapt to measured services, let the owner decide.
+- **State / next:** Unit tests compare the waits with 3,000,000 simulated days; no data from a real organization yet. Several customers at a time per staff member still uses Eq. 4 with means.
+- **Refs:** ADR-0023, SRS Eq. 3 and Eq. 4, UC-18, UC-19
 
 ### 2026-12-19 · zanyar · backend
 

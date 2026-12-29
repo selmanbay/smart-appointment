@@ -5,7 +5,7 @@ import java.time.Instant;
 
 /**
  * The stored facts of one appointment that workload figures need (F10): its staff member, status,
- * service, scheduled time and the recorded check-in and service start.
+ * service, scheduled time and the recorded check-in, service start and service end.
  */
 public record AppointmentRecord(
     Long appointmentId,
@@ -15,4 +15,5 @@ public record AppointmentRecord(
     Instant start,
     Instant end,
     Instant checkedInAt,
-    Instant serviceStartAt) {}
+    Instant serviceStartAt,
+    Instant serviceEndAt) {}

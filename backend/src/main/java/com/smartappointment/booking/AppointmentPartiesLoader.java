@@ -33,7 +33,7 @@ class AppointmentPartiesLoader {
             .orElseThrow(() -> new ResourceNotFoundException("Staff", appointment.getStaffId()));
     String customerName = accountService.currentAccount(appointment.getCustomerId()).fullName();
     return new AppointmentParties(
-        new StaffReference(staff.staffId(), staff.fullName()),
+        new StaffReference(staff.staffId(), staff.fullName(), staff.photoUrl()),
         new CustomerReference(appointment.getCustomerId(), customerName),
         feedbackService.hasFeedback(appointment.getAppointmentId()));
   }

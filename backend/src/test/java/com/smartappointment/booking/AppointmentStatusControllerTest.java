@@ -103,7 +103,7 @@ class AppointmentStatusControllerTest {
         42L,
         1L,
         new ServiceReference(1L, "Academic advising"),
-        new StaffReference(1L, "Maya Chen"),
+        new StaffReference(1L, "Maya Chen", null),
         new CustomerReference(9L, "Alex Morgan"),
         NINE,
         NINE.plusMinutes(30),

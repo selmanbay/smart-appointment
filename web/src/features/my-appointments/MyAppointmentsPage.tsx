@@ -1,7 +1,8 @@
-import { Stack, Tabs, Text } from '@mantine/core';
+import { Button, Stack, Tabs, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import {
   cancelAppointment,
   listMyAppointments,
@@ -9,9 +10,12 @@ import {
 } from '../../api/appointmentsApi';
 import type { Appointment, RescheduleRequest } from '../../api/types';
 import { Page } from '../../components/layout/Page';
+import { Rows } from '../../components/layout/Rows';
 import { AppointmentCard } from './AppointmentCard';
 import { CancelDialog } from './CancelDialog';
+import { Destination } from './Destination';
 import { FeedbackForm } from './FeedbackForm';
+import { PastAppointment } from './PastAppointment';
 import { ReschedulePanel } from './ReschedulePanel';
 import { useRateAppointment } from './useRateAppointment';
 
@@ -119,12 +123,12 @@ function UpcomingAppointments({
   const state = useUpcomingState();
 
   if (appointments.length === 0) {
-    return <Text c="dimmed">No upcoming appointments.</Text>;
+    return <NothingBooked />;
   }
 
   return (
     <>
-      <Stack gap="sm">
+      <Stack gap="lg">
         {appointments.map((appointment) => (
           <UpcomingItem
             key={appointment.appointmentId}
@@ -145,9 +149,9 @@ function UpcomingAppointments({
             }}
           />
         ))}
+        <Destination />
       </Stack>
       <CancelDialog
-        key={state.cancelTarget?.appointmentId ?? 'closed'}
         appointment={state.cancelTarget}
         isSaving={state.cancelMutation.isPending}
         onClose={() => {
@@ -166,6 +170,17 @@ function UpcomingAppointments({
   );
 }
 
+function NothingBooked(): React.JSX.Element {
+  return (
+    <Stack align="flex-start">
+      <Text>Nothing booked at the moment.</Text>
+      <Button component={Link} to="/book">
+        Book appointment
+      </Button>
+    </Stack>
+  );
+}
+
 /** Past appointments, where a completed one can be rated once (UC-7). */
 function PastAppointments({
   appointments,
@@ -176,9 +191,9 @@ function PastAppointments({
   }
   return (
     <>
-      <Stack gap="sm">
+      <Rows>
         {appointments.map((appointment) => (
-          <AppointmentCard
+          <PastAppointment
             key={appointment.appointmentId}
             appointment={appointment}
             onRate={() => {
@@ -186,7 +201,7 @@ function PastAppointments({
             }}
           />
         ))}
-      </Stack>
+      </Rows>
       <FeedbackForm
         key={rate.target?.appointmentId ?? 'closed'}
         appointment={rate.target}
@@ -213,7 +228,7 @@ export function MyAppointmentsPage(): React.JSX.Element {
   return (
     <Page title="My appointments">
       <Tabs defaultValue="upcoming">
-        <Tabs.List mb="lg">
+        <Tabs.List mb={32}>
           <Tabs.Tab value="upcoming">Upcoming ({upcoming.length})</Tabs.Tab>
           <Tabs.Tab value="past">Past ({past.length})</Tabs.Tab>
         </Tabs.List>

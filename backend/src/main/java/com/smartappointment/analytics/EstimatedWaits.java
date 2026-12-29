@@ -1,17 +1,16 @@
 package com.smartappointment.analytics;
 
 import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.toSet;
 
 import com.smartappointment.booking.AppointmentStatus;
 import com.smartappointment.booking.dto.AppointmentRecord;
-import com.smartappointment.catalog.CatalogService;
-import com.smartappointment.catalog.dto.ServiceResponse;
-import com.smartappointment.estimation.ScheduledService;
-import com.smartappointment.estimation.WaitingTimeEstimate;
-import com.smartappointment.estimation.WaitingTimeEstimator;
+import com.smartappointment.catalog.ServiceHistoryService;
+import com.smartappointment.estimation.DayWaits;
+import com.smartappointment.estimation.LearnedService;
+import com.smartappointment.estimation.QueuedAppointment;
 import com.smartappointment.schedule.ScheduleLookupService;
 import com.smartappointment.schedule.dto.WorkingPeriod;
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -20,25 +19,23 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
  * Replays SRS Eq. 4 over each staff member's past days as the system would have estimated them at
  * opening time: every appointment that was not cancelled is in the queue (a no-show was not known
- * yet), with its service's duration. The durations are today's learned values, since earlier ones
- * are not stored (ADR-0019).
+ * yet), with what its service has learned until today, since earlier values are not stored
+ * (ADR-0019). It is the same calculation that customers see (ADR-0023).
  */
 @Component
 class EstimatedWaits {
 
-  private static final int SECONDS_PER_MINUTE = 60;
-
-  private final CatalogService catalogService;
+  private final ServiceHistoryService serviceHistoryService;
   private final ScheduleLookupService scheduleLookupService;
 
-  EstimatedWaits(CatalogService catalogService, ScheduleLookupService scheduleLookupService) {
-    this.catalogService = catalogService;
+  EstimatedWaits(
+      ServiceHistoryService serviceHistoryService, ScheduleLookupService scheduleLookupService) {
+    this.serviceHistoryService = serviceHistoryService;
     this.scheduleLookupService = scheduleLookupService;
   }
 
@@ -49,7 +46,9 @@ class EstimatedWaits {
         appointments.stream()
             .filter(appointment -> appointment.status() != AppointmentStatus.CANCELLED)
             .toList();
-    Map<Long, Duration> durationByService = durations(queued);
+    Map<Long, LearnedService> serviceById =
+        serviceHistoryService.findLearnedServices(
+            queued.stream().map(AppointmentRecord::serviceId).collect(toSet()));
     Map<Long, Duration> waits = new HashMap<>();
     queued.stream()
         .collect(groupingBy(appointment -> new StaffDay(appointment, zone)))
@@ -59,7 +58,7 @@ class EstimatedWaits {
                     day,
                     dayAppointments,
                     capacityByStaff.getOrDefault(day.staffId(), 1),
-                    durationByService)));
+                    serviceById)));
     return waits;
   }
 
@@ -67,20 +66,20 @@ class EstimatedWaits {
       StaffDay day,
       List<AppointmentRecord> dayAppointments,
       int capacity,
-      Map<Long, Duration> durationByService) {
+      Map<Long, LearnedService> serviceById) {
     List<AppointmentRecord> inStartOrder =
         dayAppointments.stream().sorted(Comparator.comparing(AppointmentRecord::start)).toList();
-    List<ScheduledService> queue =
+    List<QueuedAppointment> queue =
         inStartOrder.stream()
             .map(appointment ->
-                new ScheduledService(
-                    appointment.start(), durationByService.get(appointment.serviceId())))
+                QueuedAppointment.expected(
+                    appointment.start(), serviceById.get(appointment.serviceId())))
             .toList();
-    List<WaitingTimeEstimate> estimates =
-        WaitingTimeEstimator.estimate(queue, capacity, opening(day, inStartOrder.get(0).start()));
+    DayWaits dayWaits =
+        DayWaits.forQueue(queue, capacity, opening(day, inStartOrder.getFirst().start()));
     Map<Long, Duration> waits = new HashMap<>();
     for (int i = 0; i < inStartOrder.size(); i++) {
-      waits.put(inStartOrder.get(i).appointmentId(), estimates.get(i).waitingTime());
+      waits.put(inStartOrder.get(i).appointmentId(), dayWaits.waitOf(i));
     }
     return waits;
   }
@@ -94,20 +93,6 @@ class EstimatedWaits {
         .min(Comparator.naturalOrder())
         .map(start -> day.date().atTime(start).atZone(day.zone()).toInstant())
         .orElse(firstStart);
-  }
-
-  private Map<Long, Duration> durations(List<AppointmentRecord> appointments) {
-    List<Long> serviceIds =
-        appointments.stream().map(AppointmentRecord::serviceId).distinct().toList();
-    return catalogService.findServices(serviceIds).stream()
-        .collect(Collectors.toMap(ServiceResponse::serviceId, EstimatedWaits::duration));
-  }
-
-  /** SRS Eq. 3's learned duration, or the expected duration before any history (ADR-0017). */
-  private static Duration duration(ServiceResponse service) {
-    BigDecimal learned = service.learnedDurationMinutes();
-    double minutes = learned == null ? service.expectedDurationMinutes() : learned.doubleValue();
-    return Duration.ofSeconds(Math.round(minutes * SECONDS_PER_MINUTE));
   }
 
   /** One staff member's working day in the organization's time zone. */

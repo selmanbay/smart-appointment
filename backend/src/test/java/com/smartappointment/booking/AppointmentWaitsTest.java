@@ -7,11 +7,11 @@ import static com.smartappointment.booking.SlotFixtures.STAFF_ID;
 import static com.smartappointment.booking.SlotFixtures.THURSDAY;
 import static com.smartappointment.booking.SlotFixtures.advising;
 import static com.smartappointment.booking.SlotFixtures.localTime;
+import static com.smartappointment.booking.SlotFixtures.queued;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.smartappointment.estimation.ScheduledService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -28,17 +28,32 @@ class AppointmentWaitsTest {
 
   @Mock private BookedDayLoader bookedDayLoader;
 
+  private final Appointment first = appointment(1L, localTime(MONDAY, 9, 0));
+  private final Appointment second = appointment(2L, localTime(MONDAY, 9, 30));
+
   @Test
   void aLateRunBeforeTheAppointmentIsItsWait() {
-    Appointment first = appointment(1L, localTime(MONDAY, 9, 0));
-    Appointment second = appointment(2L, localTime(MONDAY, 9, 30));
-    when(bookedDayLoader.load(STAFF_ID, MONDAY, ISTANBUL))
-        .thenReturn(
-            new BookedDay(
-                List.of(first, second), List.of(queued(first, 45), queued(second, 30)), 2));
+    givenTwoBookings(true);
 
     assertThat(waits().estimatedWaitMinutes(second, advising(1, NO_RULE))).isEqualTo(15);
     assertThat(waits().estimatedWaitMinutes(first, advising(1, NO_RULE))).isZero();
+  }
+
+  @Test
+  void aServiceThatIsStillLearningHasNoEstimate() {
+    givenTwoBookings(false);
+
+    assertThat(waits().estimatedWaitMinutes(second, advising(1, NO_RULE))).isNull();
+  }
+
+  private void givenTwoBookings(boolean isEstimateReady) {
+    when(bookedDayLoader.load(advising(1, NO_RULE), MONDAY))
+        .thenReturn(
+            new BookedDay(
+                List.of(first, second),
+                List.of(queued(first.getStartTime(), 45), queued(second.getStartTime(), 30)),
+                2,
+                isEstimateReady));
   }
 
   @Test
@@ -59,9 +74,5 @@ class AppointmentWaitsTest {
     appointment.setEndTime(start.plus(Duration.ofMinutes(30)));
     ReflectionTestUtils.setField(appointment, "appointmentId", appointmentId);
     return appointment;
-  }
-
-  private static ScheduledService queued(Appointment appointment, int learnedMinutes) {
-    return new ScheduledService(appointment.getStartTime(), Duration.ofMinutes(learnedMinutes));
   }
 }

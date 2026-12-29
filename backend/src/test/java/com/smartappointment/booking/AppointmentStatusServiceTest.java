@@ -14,7 +14,7 @@ import static org.mockito.Mockito.when;
 
 import com.smartappointment.auth.UserRole;
 import com.smartappointment.auth.dto.AccountResponse;
-import com.smartappointment.catalog.CatalogService;
+import com.smartappointment.catalog.ServiceHistoryService;
 import com.smartappointment.common.web.BusinessRuleException;
 import com.smartappointment.common.web.ForbiddenException;
 import java.time.Clock;
@@ -42,7 +42,7 @@ class AppointmentStatusServiceTest {
       new AccountResponse(9L, "Alex Morgan", "a@example.com", null, UserRole.CUSTOMER, null, null);
 
   @Mock private AppointmentChangeLoader appointmentChangeLoader;
-  @Mock private CatalogService catalogService;
+  @Mock private ServiceHistoryService serviceHistoryService;
   @Mock private AppointmentResponseMapper appointmentResponseMapper;
 
   @Test
@@ -54,7 +54,7 @@ class AppointmentStatusServiceTest {
 
     assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.CHECKED_IN);
     assertThat(appointment.getCheckedInAt()).isEqualTo(NOW);
-    verifyNoInteractions(catalogService);
+    verifyNoInteractions(serviceHistoryService);
   }
 
   @Test
@@ -67,7 +67,7 @@ class AppointmentStatusServiceTest {
     service().changeStatus(APPOINTMENT_ID, MAYA.userId(), AppointmentStatus.COMPLETED);
 
     assertThat(appointment.getServiceEndAt()).isEqualTo(NOW);
-    verify(catalogService).recordServiceDuration(1L, Duration.ofMinutes(35));
+    verify(serviceHistoryService).recordCompletion(1L, Duration.ofMinutes(35));
   }
 
   @Test
@@ -78,6 +78,7 @@ class AppointmentStatusServiceTest {
     service().changeStatus(APPOINTMENT_ID, OWNER.userId(), AppointmentStatus.NO_SHOW);
 
     assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.NO_SHOW);
+    verify(serviceHistoryService).recordNoShow(1L);
   }
 
   @Test
@@ -107,7 +108,7 @@ class AppointmentStatusServiceTest {
             exception -> assertThat(exception.getCode()).isEqualTo("INVALID_STATUS"));
     assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.BOOKED);
     assertThat(appointment.getServiceEndAt()).isNull();
-    verifyNoInteractions(catalogService);
+    verifyNoInteractions(serviceHistoryService);
   }
 
   private void givenCaller(Appointment appointment, AccountResponse caller) {
@@ -125,7 +126,7 @@ class AppointmentStatusServiceTest {
   private AppointmentStatusService service() {
     return new AppointmentStatusService(
         appointmentChangeLoader,
-        catalogService,
+        serviceHistoryService,
         appointmentResponseMapper,
         Clock.fixed(NOW, ISTANBUL));
   }

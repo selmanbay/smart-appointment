@@ -17,6 +17,8 @@ const FIGURES: AnalyticsFigures = {
   meanRating: 4.74,
   meanEstimatedWaitMinutes: 5.2,
   meanEstimationErrorMinutes: 1.6,
+  arrivalsPerHour: 1.62,
+  servicesPerHour: 1.795,
 };
 
 describe('FigureGrid (UC-15)', () => {
@@ -30,6 +32,8 @@ describe('FigureGrid (UC-15)', () => {
     expect(screen.getByText('4 min')).toBeInTheDocument();
     expect(screen.getByText('42%')).toBeInTheDocument();
     expect(screen.getByText('4.7 / 5')).toBeInTheDocument();
+    expect(screen.getByText('1.6')).toBeInTheDocument();
+    expect(screen.getByText('1.8')).toBeInTheDocument();
   });
 
   it('compares the estimated wait with the measured wait (SRS Eq. 4)', () => {
@@ -49,11 +53,13 @@ describe('FigureGrid (UC-15)', () => {
           meanRating: null,
           meanEstimatedWaitMinutes: null,
           meanEstimationErrorMinutes: null,
+          arrivalsPerHour: null,
+          servicesPerHour: null,
         }}
       />,
     );
 
-    expect(screen.getAllByText('Not measured')).toHaveLength(4);
+    expect(screen.getAllByText('Not measured')).toHaveLength(6);
     expect(screen.getByText('No ratings yet')).toBeInTheDocument();
   });
 });

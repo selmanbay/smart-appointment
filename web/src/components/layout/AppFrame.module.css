@@ -1,0 +1,29 @@
+.header {
+  border-bottom: 1px solid var(--app-line);
+  background-color: var(--mantine-color-body);
+}
+
+.main {
+  padding-bottom: 0;
+}
+
+.sheet {
+  min-height: calc(100dvh - var(--app-shell-header-height, 0px));
+  padding: 28px 16px calc(var(--app-shell-footer-height, 0px) + 36px);
+}
+
+.footer {
+  border-top: 1px solid var(--app-line);
+  background-color: var(--mantine-color-body);
+}
+
+@media (min-width: 48em) {
+  .sheet {
+    padding: 48px 40px 80px;
+  }
+}
+
+/* A name that needs two lines breaks into two even ones. */
+.organization {
+  text-wrap: balance;
+}

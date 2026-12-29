@@ -1,8 +1,8 @@
 package com.smartappointment.booking;
 
+import static com.smartappointment.booking.SlotFixtures.queued;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.smartappointment.estimation.ScheduledService;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -20,7 +20,8 @@ class BookedDayTest {
         new BookedDay(
             List.of(appointment(1L, NINE), appointment(2L, TEN)),
             List.of(queued(NINE, 30), queued(TEN, 45)),
-            3);
+            3,
+            true);
 
     BookedDay withoutFirst = day.without(1L);
 
@@ -34,7 +35,8 @@ class BookedDayTest {
 
   @Test
   void withoutAnUnknownAppointmentChangesNothing() {
-    BookedDay day = new BookedDay(List.of(appointment(1L, NINE)), List.of(queued(NINE, 30)), 1);
+    BookedDay day =
+        new BookedDay(List.of(appointment(1L, NINE)), List.of(queued(NINE, 30)), 1, true);
 
     assertThat(day.without(99L)).isEqualTo(day);
   }
@@ -44,9 +46,5 @@ class BookedDayTest {
     appointment.setEndTime(start.plus(Duration.ofMinutes(30)));
     ReflectionTestUtils.setField(appointment, "appointmentId", appointmentId);
     return appointment;
-  }
-
-  private static ScheduledService queued(Instant start, int minutes) {
-    return new ScheduledService(start, Duration.ofMinutes(minutes));
   }
 }

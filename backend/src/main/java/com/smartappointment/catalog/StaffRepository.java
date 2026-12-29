@@ -22,21 +22,21 @@ public interface StaffRepository extends JpaRepository<Staff, Long> {
    */
   @Query(
       "select new com.smartappointment.catalog.dto.StaffMemberSummary("
-          + "s.staffId, u.fullName, s.title, s.capacity)"
+          + "s.staffId, u.fullName, s.title, s.photoUrl, s.capacity)"
           + " from Staff s join s.services provided join AppUser u on u.userId = s.userId"
           + " where provided.serviceId = :serviceId and s.isActive = true order by s.staffId")
   List<StaffMemberSummary> findActiveProviders(@Param("serviceId") Long serviceId);
 
   @Query(
       "select new com.smartappointment.catalog.dto.StaffMemberSummary("
-          + "s.staffId, u.fullName, s.title, s.capacity)"
+          + "s.staffId, u.fullName, s.title, s.photoUrl, s.capacity)"
           + " from Staff s join AppUser u on u.userId = s.userId where s.staffId = :staffId")
   Optional<StaffMemberSummary> findMemberSummary(@Param("staffId") Long staffId);
 
   /** Every staff member of the organization, active or not, in staff id order (F10). */
   @Query(
       "select new com.smartappointment.catalog.dto.StaffMemberSummary("
-          + "s.staffId, u.fullName, s.title, s.capacity)"
+          + "s.staffId, u.fullName, s.title, s.photoUrl, s.capacity)"
           + " from Staff s join AppUser u on u.userId = s.userId"
           + " where u.organizationId = :organizationId order by s.staffId")
   List<StaffMemberSummary> findOrganizationMembers(@Param("organizationId") Long organizationId);

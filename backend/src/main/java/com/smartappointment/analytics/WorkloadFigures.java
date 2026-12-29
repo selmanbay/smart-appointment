@@ -40,6 +40,8 @@ final class WorkloadFigures {
         rate(noShows, booked - cancelled),
         meanWaitMinutes(appointments),
         occupancy(appointments, availableTime),
+        QueueRates.arrivalsPerHour(appointments, availableTime),
+        QueueRates.servicesPerHour(appointments),
         meanRating(records.ratings()),
         EstimationAccuracy.meanEstimatedWaitMinutes(appointments, estimatedWaits),
         EstimationAccuracy.meanErrorMinutes(appointments, estimatedWaits));

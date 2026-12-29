@@ -1,31 +1,31 @@
 package com.smartappointment.booking;
 
 import com.smartappointment.booking.dto.AppointmentResponse;
-import com.smartappointment.catalog.CatalogService;
+import com.smartappointment.catalog.ServiceHistoryService;
 import java.time.Clock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Contract operation changeAppointmentStatus (UC-8, SDD Sequence 3). One transaction records the
- * status, its server time and, on completion, the service's new learned duration (Eq. 3), so the
- * next waiting estimate already uses it.
+ * status, its server time and what the visit teaches about the service: its duration on completion
+ * (Eq. 3) or a no-show, so the next waiting estimate already uses it.
  */
 @Service
 public class AppointmentStatusService {
 
   private final AppointmentChangeLoader appointmentChangeLoader;
-  private final CatalogService catalogService;
+  private final ServiceHistoryService serviceHistoryService;
   private final AppointmentResponseMapper appointmentResponseMapper;
   private final Clock clock;
 
   AppointmentStatusService(
       AppointmentChangeLoader appointmentChangeLoader,
-      CatalogService catalogService,
+      ServiceHistoryService serviceHistoryService,
       AppointmentResponseMapper appointmentResponseMapper,
       Clock clock) {
     this.appointmentChangeLoader = appointmentChangeLoader;
-    this.catalogService = catalogService;
+    this.serviceHistoryService = serviceHistoryService;
     this.appointmentResponseMapper = appointmentResponseMapper;
     this.clock = clock;
   }
@@ -44,11 +44,17 @@ public class AppointmentStatusService {
         StatusTransition.find(appointment.getStatus(), newStatus)
             .orElseThrow(BookingProblem.INVALID_STATUS::exception);
     transition.apply(appointment, clock.instant());
-    if (transition.completesService()) {
-      catalogService.recordServiceDuration(
-          appointment.getServiceId(), appointment.measuredServiceDuration());
-    }
+    learnFrom(appointment);
     return appointmentResponseMapper.toResponse(
         appointment, change.context(), null, change.caller());
+  }
+
+  private void learnFrom(Appointment appointment) {
+    if (appointment.getStatus() == AppointmentStatus.COMPLETED) {
+      serviceHistoryService.recordCompletion(
+          appointment.getServiceId(), appointment.measuredServiceDuration());
+    } else if (appointment.getStatus() == AppointmentStatus.NO_SHOW) {
+      serviceHistoryService.recordNoShow(appointment.getServiceId());
+    }
   }
 }

@@ -4,14 +4,42 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { login } from '../../api/authApi';
-import type { Account, AuthResponse } from '../../api/types';
+import { listServices } from '../../api/catalogApi';
+import { getOrganization } from '../../api/organizationsApi';
+import type { Account, AuthResponse, Organization, Service } from '../../api/types';
 import { SessionContext, type Session } from '../../components/session/SessionContext';
 import { renderWithTheme } from '../../test/renderWithTheme';
 import { SignInPage } from './SignInPage';
 
 vi.mock('../../api/authApi', () => ({ login: vi.fn() }));
+vi.mock('../../api/catalogApi', () => ({ listServices: vi.fn() }));
+vi.mock('../../api/organizationsApi', () => ({ getOrganization: vi.fn() }));
 
 const loginMock = vi.mocked(login);
+const getOrganizationMock = vi.mocked(getOrganization);
+
+const NORTHBRIDGE: Organization = {
+  organizationId: 1,
+  name: 'Northbridge University · Student Services',
+  address: 'Student Centre, Floor 2',
+  timezone: 'Asia/Nicosia',
+  logoUrl: null,
+  terminology: {},
+  ownerName: null,
+  isActive: true,
+};
+
+const ADVISING: Service = {
+  serviceId: 1,
+  organizationId: 1,
+  name: 'Academic advising',
+  description: '',
+  durationMinutes: 30,
+  expectedDurationMinutes: 30,
+  learnedDurationMinutes: null,
+  bufferMinutes: 0,
+  isActive: true,
+};
 
 function account(role: Account['role'], email: string): Account {
   return {
@@ -39,7 +67,11 @@ function renderSignIn(signIn = vi.fn()): void {
   const session: Session = { account: null, isLoading: false, signIn, signOut: vi.fn() };
   renderWithTheme(
     <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}
+      client={
+        new QueryClient({
+          defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
+        })
+      }
     >
       <SessionContext.Provider value={session}>
         <MemoryRouter initialEntries={['/sign-in']}>
@@ -57,28 +89,53 @@ function renderSignIn(signIn = vi.fn()): void {
 describe('SignInPage (UC-2)', () => {
   beforeEach(() => {
     loginMock.mockReset();
+    getOrganizationMock.mockReset();
+    getOrganizationMock.mockResolvedValue(NORTHBRIDGE);
+    vi.mocked(listServices).mockResolvedValue([ADVISING]);
   });
 
-  it('signs in with a simple demo login and its password 123456', async () => {
+  it('names the organization and its address', async () => {
+    renderSignIn();
+
+    expect(await screen.findByText(NORTHBRIDGE.name)).toBeInTheDocument();
+    expect(screen.getByText('Student Centre, Floor 2')).toBeInTheDocument();
+  });
+
+  it('says what can be booked', async () => {
+    renderSignIn();
+
+    expect(await screen.findByText('Academic advising')).toBeInTheDocument();
+    expect(screen.getByText('30 min')).toBeInTheDocument();
+  });
+
+  it('shows the product name when the organization cannot be loaded', async () => {
+    getOrganizationMock.mockRejectedValue(new Error('Service unavailable'));
+    renderSignIn();
+
+    expect(await screen.findByText('Smart Appointment')).toBeInTheDocument();
+    expect(screen.getByLabelText(/E-mail/)).toBeInTheDocument();
+  });
+
+  it('signs in as the demo owner with one click', async () => {
     const signIn = vi.fn();
-    loginMock.mockResolvedValue(signedIn('ORGANIZATION_OWNER', 'owner@example.com'));
+    loginMock.mockResolvedValue(signedIn('ORGANIZATION_OWNER', 'hannah.reid@example.com'));
     renderSignIn(signIn);
 
-    await userEvent.click(screen.getByRole('button', { name: /owner@example\.com/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Organization owner' }));
 
     expect(loginMock).toHaveBeenCalledWith(
-      { email: 'owner@example.com', password: '123456' },
+      { email: 'hannah.reid@example.com', password: 'demo-password-2026' },
       expect.anything(),
     );
     expect(await screen.findByText('Analytics home')).toBeInTheDocument();
-    expect(signIn).toHaveBeenCalledWith(account('ORGANIZATION_OWNER', 'owner@example.com'));
+    expect(signIn).toHaveBeenCalledWith(account('ORGANIZATION_OWNER', 'hannah.reid@example.com'));
   });
 
-  it('signs in with a named demo account and its own password', async () => {
+  it('signs in as the demo customer with one click', async () => {
     loginMock.mockResolvedValue(signedIn('CUSTOMER', 'alex.morgan@example.com'));
     renderSignIn();
 
-    await userEvent.click(screen.getByRole('button', { name: /Alex Morgan/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Customer' }));
 
     expect(loginMock).toHaveBeenCalledWith(
       { email: 'alex.morgan@example.com', password: 'demo-password-2026' },
@@ -101,11 +158,22 @@ describe('SignInPage (UC-2)', () => {
     );
   });
 
+  it('keeps Sign in disabled until both fields are filled', async () => {
+    renderSignIn();
+    const signInButton = screen.getByRole('button', { name: 'Sign in' });
+
+    await userEvent.type(screen.getByLabelText(/E-mail/), 'customer@example.com');
+    expect(signInButton).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText(/^Password/), '123456');
+    expect(signInButton).toBeEnabled();
+  });
+
   it('shows why a sign-in failed and stays on the page', async () => {
     loginMock.mockRejectedValue(new Error('Invalid e-mail or password.'));
     renderSignIn();
 
-    await userEvent.click(screen.getByRole('button', { name: /customer@example\.com/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Customer' }));
 
     expect(await screen.findByText('Sign-in failed')).toBeInTheDocument();
     expect(screen.getByText('Invalid e-mail or password.')).toBeInTheDocument();

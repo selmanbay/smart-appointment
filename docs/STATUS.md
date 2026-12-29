@@ -2,7 +2,7 @@
 
 The current state of the project. Read [`PROJECT_MAP.md`](PROJECT_MAP.md) first for the structure and commands. Update rules: [`guides/LOGGING.md`](guides/LOGGING.md) section 3.
 
-Last updated: 2026-12-21
+Last updated: 2026-12-28
 
 ## Summary
 
@@ -18,8 +18,8 @@ implemented. Feedback (F11: rate, list) and analytics (F10: workload figures) en
 tests pass SRS P1 and P2 with 500 users after a pool-deadlock fix in the e-mail listener.
 Every operation in the contract now has a backend implementation: register, device token,
 organization admin, service / staff / rule / working-hours management, schedule change requests
-and the team schedule (ADR-0020). `make backend-verify` passes (340 tests: 307 unit, slice,
-repository and architecture plus 33 integration) and the app starts against
+and the team schedule (ADR-0020). `make backend-verify` passes (406 tests: 359 unit, slice,
+repository and architecture plus 47 integration) and the app starts against
 PostgreSQL with `ddl-auto: validate`. Goal: an MVP that runs locally (backend + React + PostgreSQL
 via `docker compose up`), see ADR-0005.
 
@@ -33,9 +33,9 @@ via `docker compose up`), see ADR-0005.
 | [Services and staff](features/catalog.md) | F3 | Testing | Service and staff reads and owner management done; owner settings web tabs wired to API |
 | [Working hours, capacity and rules](features/schedule.md) | F4 | Testing | Rule and working-hours reads and writes done; staff hours editor and owner approval queue wired to API |
 | [Booking: slots, booking, cancel, reschedule, status](features/booking.md) | F5, F6, F8 | Testing | Backend B6–B11 done; web booking, cancel confirmation, inline reschedule, staff agenda and team schedule wired to API |
-| [Waiting time and staff recommendation](features/estimation.md) | F9 | Testing | Eq. 1–4 calculations (B5) and staff recommendation (B7) done; web booking and reschedule wired to recommendations API |
+| [Waiting time and staff recommendation](features/estimation.md) | F9 | Testing | Eq. 1–4 calculations (B5) and staff recommendation (B7) done; estimate from the service time distribution with owner settings (ADR-0023, proposed); web booking and reschedule wired to recommendations API |
 | [Notifications and reminders](features/notification.md) | F7 | In progress | E-mail confirmation, reschedule and cancellation notices done (B12); reminders and push after the MVP |
-| [Workload and analytics](features/analytics.md) | F10 | Testing | `getAnalytics` done; owner analytics screen wired to API |
+| [Workload and analytics](features/analytics.md) | F10 | Testing | `getAnalytics` done; owner analytics screen wired to API; duration suggestion per service (ADR-0022, proposed) |
 | [Feedback](features/feedback.md) | F11 | Testing | Submit and list endpoints done; rating form and owner feedback list wired to API |
 
 ## Next

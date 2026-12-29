@@ -1,0 +1,12 @@
+.spotlight {
+  padding: 20px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--mantine-radius-lg);
+  background-color: var(--mantine-color-gray-0);
+}
+
+@media (min-width: 48em) {
+  .spotlight {
+    padding: 32px;
+  }
+}

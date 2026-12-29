@@ -14,6 +14,8 @@ export interface VisitRecord {
   rating: number | null;
 }
 
+const MINUTES_PER_HOUR = 60;
+
 function share(part: number, whole: number): number {
   return whole === 0 ? 0 : part / whole;
 }
@@ -33,6 +35,13 @@ function waitPairs(visits: VisitRecord[]): [number, number][] {
 
 function count(visits: VisitRecord[], status: AppointmentStatus): number {
   return visits.filter((visit) => visit.status === status).length;
+}
+
+/** 60 / mean duration of the completed visits; null before the first one. */
+function calculateServicesPerHour(visits: VisitRecord[]): number | null {
+  const completed = visits.filter((visit) => visit.status === 'COMPLETED');
+  const meanMinutes = mean(completed.map((visit) => visit.durationMinutes));
+  return meanMinutes === null ? null : MINUTES_PER_HOUR / meanMinutes;
 }
 
 /** Rates: cancelled / booked and no-shows / (booked - cancelled); occupancy is capped at 1. */
@@ -60,5 +69,10 @@ export function calculateFigures(
     meanEstimationErrorMinutes: mean(
       pairs.map(([estimated, measured]) => Math.abs(estimated - measured)),
     ),
+    arrivalsPerHour:
+      availableMinutes === 0
+        ? null
+        : (visits.length - cancelled - noShows) / (availableMinutes / MINUTES_PER_HOUR),
+    servicesPerHour: calculateServicesPerHour(visits),
   };
 }

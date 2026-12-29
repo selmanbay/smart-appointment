@@ -135,6 +135,8 @@ export interface StaffMember {
   userId: number;
   fullName: string;
   title: string | null;
+  /** An https address or a path on this site; null shows initials. */
+  photoUrl: string | null;
   capacity: number;
   isActive: boolean;
   serviceIds: number[];
@@ -149,6 +151,8 @@ export interface CreateStaffRequest {
 
 export interface UpdateStaffRequest {
   title?: string;
+  /** Empty text removes the picture. */
+  photoUrl?: string;
   capacity?: number;
   isActive?: boolean;
 }
@@ -184,8 +188,10 @@ export interface StaffOption {
   staffId: number;
   fullName: string;
   title: string;
+  photoUrl: string | null;
   nextFreeTime: string;
-  estimatedWaitMinutes: number;
+  /** Null until the service has enough completed appointments. */
+  estimatedWaitMinutes: number | null;
   bookedSlots: number;
   totalSlots: number;
   meanRating: number | null;
@@ -197,7 +203,7 @@ export interface Slot {
   start: string;
   end: string;
   remainingCapacity: number;
-  estimatedWaitMinutes?: number;
+  estimatedWaitMinutes?: number | null;
 }
 
 export interface Appointment {
@@ -207,11 +213,12 @@ export interface Appointment {
   serviceName: string;
   staffId?: number;
   staffName: string;
+  staffPhotoUrl?: string | null;
   customerName: string;
   start: string;
   end: string;
   status: AppointmentStatus;
-  estimatedWaitMinutes: number;
+  estimatedWaitMinutes: number | null;
   canCancel?: boolean;
   hasFeedback: boolean;
 }
@@ -265,6 +272,10 @@ export interface AnalyticsFigures {
   meanEstimatedWaitMinutes: number | null;
   /** Mean absolute difference between that estimate and the measured wait. */
   meanEstimationErrorMinutes: number | null;
+  /** λ: customers who came or are expected, per hour of working time. */
+  arrivalsPerHour: number | null;
+  /** μ: 60 divided by the mean measured service time. */
+  servicesPerHour: number | null;
 }
 
 export interface StaffAnalytics extends AnalyticsFigures {
@@ -277,4 +288,45 @@ export interface Analytics {
   to: string;
   total: AnalyticsFigures;
   byStaff: StaffAnalytics[];
+}
+
+/** A service duration and the mean wait at each place of a fully booked run (ADR-0022). */
+export interface DurationOption {
+  durationMinutes: number;
+  meanWaitMinutesByPosition: number[];
+}
+
+export interface DurationSuggestion {
+  serviceId: number;
+  serviceName: string;
+  measuredAppointments: number;
+  measuredDays: number;
+  medianDurationMinutes: number;
+  runMinutes: number;
+  current: DurationOption;
+  suggested: DurationOption;
+}
+
+export type DurationDistribution = 'EXPONENTIAL' | 'GAMMA' | 'LOGNORMAL';
+
+export interface WaitingEstimateSettings {
+  /** Share of the last completed service in the learned duration, 0.01 to 0.5. */
+  lastServiceWeight: number;
+  /** Completed services needed before a service shows estimates, 5 to 500. */
+  trainingServices: number;
+}
+
+export interface ServiceLearning {
+  serviceId: number;
+  serviceName: string;
+  completedServices: number;
+  isEstimateReady: boolean;
+  meanDurationMinutes: number | null;
+  servicesPerHour: number | null;
+  distribution: DurationDistribution | null;
+  noShowRate: number;
+}
+
+export interface WaitingEstimate extends WaitingEstimateSettings {
+  services: ServiceLearning[];
 }

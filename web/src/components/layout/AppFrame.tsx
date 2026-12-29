@@ -1,57 +1,48 @@
-import {
-  ActionIcon,
-  AppShell,
-  Badge,
-  Button,
-  Divider,
-  Group,
-  NavLink,
-  Stack,
-  Text,
-  useMantineTheme,
-} from '@mantine/core';
-import { useDisclosure, useMediaQuery } from '@mantine/hooks';
-import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from '@tabler/icons-react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router';
-import { ROLE_LABEL } from '../session/roleLabels';
+import { AppShell, Box, Container, Group, Text } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
+import { useQuery } from '@tanstack/react-query';
+import { Outlet, useLocation } from 'react-router';
+import { DEFAULT_ORGANIZATION_ID } from '../../api/httpClient';
+import { getOrganization } from '../../api/organizationsApi';
+import type { Account } from '../../api/types';
+import { ColorSchemeSwitch } from '../color-scheme/ColorSchemeSwitch';
+import { OrganizationLogo } from '../organization-logo/OrganizationLogo';
 import { useSession } from '../session/SessionContext';
+import { AccountMenu } from './AccountMenu';
+import classes from './AppFrame.module.css';
 import { MobileBottomBar } from './MobileBottomBar';
 import { NAVIGATION, type NavigationLink } from './navigation';
+import { TopNavigation } from './TopNavigation';
+
+const PROFILE_PATH = '/profile';
+
+/** "University · Services" on two lines reads better with the dot left on the first. */
+function keepSeparatorsAtLineEnd(name: string): string {
+  return name.replaceAll(' · ', '\u00a0· ');
+}
 
 export function AppFrame(): React.JSX.Element {
-  const theme = useMantineTheme();
   const isMobile = useMediaQuery('(max-width: 48em)');
-  const [isSidebarOpen, sidebar] = useDisclosure(true);
   const { account } = useSession();
   const { pathname } = useLocation();
   const links = account === null ? [] : NAVIGATION[account.role];
-  const primaryLinks = links.filter((link) => link.path !== '/profile');
-  const profileLink = links.find((link) => link.path === '/profile');
 
   return (
     <AppShell
-      header={{ height: 56 }}
-      navbar={{
-        width: 240,
-        breakpoint: 'sm',
-        collapsed: { mobile: true, desktop: !isSidebarOpen },
+      header={{ height: { base: 60, sm: 72 } }}
+      footer={{
+        height: 'calc(64px + env(safe-area-inset-bottom))',
+        collapsed: !isMobile || links.length === 0,
       }}
-      footer={{ height: 64, collapsed: !isMobile || links.length === 0 }}
-      padding={{ base: 'md', sm: 'lg' }}
+      classNames={{ header: classes.header, main: classes.main, footer: classes.footer }}
     >
-      <AppShell.Header px={{ base: 'md', sm: 'lg' }}>
-        <FrameHeader isSidebarOpen={isSidebarOpen} onToggleSidebar={sidebar.toggle} />
+      <AppShell.Header px={{ base: 'md', sm: 40 }}>
+        <FrameHeader links={links} pathname={pathname} />
       </AppShell.Header>
-      <AppShell.Navbar p="sm">
-        <SidebarContent
-          organizationName={account?.organizationName}
-          primaryLinks={primaryLinks}
-          profileLink={profileLink}
-          pathname={pathname}
-        />
-      </AppShell.Navbar>
-      <AppShell.Main bg={theme.other.canvas as string}>
-        <Outlet />
+      <AppShell.Main>
+        <Box className={classes.sheet}>
+          <Outlet />
+        </Box>
       </AppShell.Main>
       <AppShell.Footer hiddenFrom="sm">
         <MobileBottomBar links={links} pathname={pathname} />
@@ -60,113 +51,51 @@ export function AppFrame(): React.JSX.Element {
   );
 }
 
-function SidebarContent({
-  organizationName,
-  primaryLinks,
-  profileLink,
-  pathname,
-}: Readonly<{
-  organizationName?: string;
-  primaryLinks: NavigationLink[];
-  profileLink?: NavigationLink;
-  pathname: string;
-}>): React.JSX.Element {
-  return (
-    <Stack h="100%" justify="space-between">
-      <Stack gap="xs">
-        {organizationName !== undefined && (
-          <Text size="xs" c="dimmed" px="sm" pb="xs">
-            {organizationName}
-          </Text>
-        )}
-        {primaryLinks.map((link) => (
-          <NavLink
-            key={link.path}
-            component={Link}
-            to={link.path}
-            label={link.label}
-            leftSection={link.icon}
-            active={pathname === link.path}
-          />
-        ))}
-      </Stack>
-      {profileLink !== undefined && (
-        <Stack gap="xs">
-          <Divider />
-          <NavLink
-            component={Link}
-            to={profileLink.path}
-            label={profileLink.label}
-            leftSection={profileLink.icon}
-            active={pathname === profileLink.path}
-          />
-        </Stack>
-      )}
-    </Stack>
-  );
-}
-
-function SidebarToggle({
-  isSidebarOpen,
-  onToggleSidebar,
-}: Readonly<{ isSidebarOpen: boolean; onToggleSidebar: () => void }>): React.JSX.Element {
-  return (
-    <ActionIcon
-      variant="subtle"
-      color="dark"
-      visibleFrom="sm"
-      onClick={onToggleSidebar}
-      aria-label={isSidebarOpen ? 'Collapse navigation' : 'Expand navigation'}
-    >
-      {isSidebarOpen ? (
-        <IconLayoutSidebarLeftCollapse size={18} />
-      ) : (
-        <IconLayoutSidebarLeftExpand size={18} />
-      )}
-    </ActionIcon>
-  );
-}
-
 function FrameHeader({
-  isSidebarOpen,
-  onToggleSidebar,
-}: Readonly<{ isSidebarOpen: boolean; onToggleSidebar: () => void }>): React.JSX.Element {
-  const { account, signOut } = useSession();
-  const navigate = useNavigate();
-  const isStaffOrAdmin = account !== null && account.role !== 'CUSTOMER';
-  const handleSignOut = (): void => {
-    void signOut().then(() => {
-      void navigate('/sign-in');
-    });
-  };
+  links,
+  pathname,
+}: Readonly<{ links: NavigationLink[]; pathname: string }>): React.JSX.Element {
+  const { account } = useSession();
+  const pageLinks = links.filter((link) => link.path !== PROFILE_PATH);
   return (
-    <Group h="100%" justify="space-between" wrap="nowrap">
-      <Group gap="sm" wrap="nowrap">
-        <SidebarToggle isSidebarOpen={isSidebarOpen} onToggleSidebar={onToggleSidebar} />
-        <Text fw={600} truncate>
-          Smart Appointment
-        </Text>
-      </Group>
-      {account !== null && (
-        <Group gap="sm" wrap="nowrap">
-          {isStaffOrAdmin && (
-            <Badge hiddenFrom="sm" variant="light" color="gray">
-              {ROLE_LABEL[account.role]}
-            </Badge>
+    <Container size={1160} h="100%" px={0}>
+      <Group h="100%" justify="space-between" wrap="nowrap" gap="md">
+        {account !== null && <OrganizationTitle account={account} />}
+        <Box visibleFrom="sm" h="100%" display="flex">
+          <TopNavigation links={pageLinks} pathname={pathname} />
+        </Box>
+        <Group gap="sm" wrap="nowrap" flex="none">
+          <ColorSchemeSwitch />
+          {account !== null && (
+            <Box visibleFrom="sm">
+              <AccountMenu account={account} />
+            </Box>
           )}
-          <Text size="sm" visibleFrom="sm">
-            {account.fullName}
-          </Text>
-          {isStaffOrAdmin && (
-            <Text size="sm" c="dimmed" visibleFrom="sm">
-              {ROLE_LABEL[account.role]}
-            </Text>
-          )}
-          <Button variant="subtle" size="xs" visibleFrom="sm" onClick={handleSignOut}>
-            Sign out
-          </Button>
         </Group>
-      )}
+      </Group>
+    </Container>
+  );
+}
+
+function OrganizationTitle({ account }: Readonly<{ account: Account }>): React.JSX.Element {
+  const organizationId = account.organizationId ?? DEFAULT_ORGANIZATION_ID;
+  const { data: organization } = useQuery({
+    queryKey: ['organization', organizationId],
+    queryFn: () => getOrganization(organizationId),
+    enabled: account.role !== 'SYSTEM_ADMIN',
+  });
+  return (
+    <Group gap="sm" wrap="nowrap" maw={{ sm: 270, lg: 380 }}>
+      <OrganizationLogo logoUrl={organization?.logoUrl} />
+      <Text
+        fw={600}
+        fz={{ base: 'sm', sm: 'md' }}
+        lh={1.25}
+        lineClamp={2}
+        className={classes.organization}
+      >
+        {keepSeparatorsAtLineEnd(account.organizationName)}
+      </Text>
     </Group>
   );
 }

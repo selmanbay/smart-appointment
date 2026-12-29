@@ -140,6 +140,7 @@ class WorkloadFiguresTest {
         start,
         start.plus(Duration.ofMinutes(20)),
         checkInMinute == null ? null : start.plus(Duration.ofMinutes(checkInMinute)),
-        serviceMinute == null ? null : start.plus(Duration.ofMinutes(serviceMinute)));
+        serviceMinute == null ? null : start.plus(Duration.ofMinutes(serviceMinute)),
+        serviceMinute == null ? null : start.plus(Duration.ofMinutes(serviceMinute + 20)));
   }
 }

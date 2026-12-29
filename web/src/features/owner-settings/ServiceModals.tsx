@@ -176,7 +176,7 @@ export function ServiceRuleModal({
     <Modal
       opened={service !== null}
       onClose={onClose}
-      title={service === null ? 'Booking rules' : `Booking rules · ${service.name}`}
+      title={service === null ? 'Booking rules' : `Booking rules for ${service.name}`}
       centered
     >
       {service !== null && ruleQuery.isFetched && (
